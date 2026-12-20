@@ -46,8 +46,6 @@ function Journey() {
     <section className="journey section-wrap section-block" id="journey">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">THE JOURNEY SO FAR</p>
-
           <h2>
             Experience & <span>education.</span>
           </h2>
@@ -98,15 +96,13 @@ function Journey() {
               </div>
 
               <div className="journey-reflective-main">
-                <p className="journey-reflective-company">
-                  AVODHA INSTITUTE
-                </p>
+                <p className="journey-reflective-company">AVODHA INSTITUTE</p>
 
                 <h4>MERN Stack Development Training</h4>
 
                 <p className="journey-reflective-description">
-                  Practical training in full-stack web development, working
-                  with React, Node.js, Express.js and MongoDB through hands-on
+                  Practical training in full-stack web development, working with
+                  React, Node.js, Express.js and MongoDB through hands-on
                   projects.
                 </p>
 
@@ -150,9 +146,7 @@ function Journey() {
               <div className="journey-reflective-top">
                 <span>STORE OPERATIONS</span>
 
-                <span className="journey-reflective-status">
-                  PREVIOUS ROLE
-                </span>
+                <span className="journey-reflective-status">PREVIOUS ROLE</span>
               </div>
 
               <div className="journey-reflective-main">
@@ -221,9 +215,7 @@ function Journey() {
                   <div className="journey-reflective-top">
                     <span>{item.label}</span>
 
-                    <span className="journey-reflective-status">
-                      EDUCATION
-                    </span>
+                    <span className="journey-reflective-status">EDUCATION</span>
                   </div>
 
                   <div className="journey-reflective-main education-reflective-main">
