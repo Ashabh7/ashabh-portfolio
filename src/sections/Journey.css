@@ -1,0 +1,304 @@
+/* =================================
+   JOURNEY SECTION
+================================= */
+
+.journey {
+  position: relative;
+  padding-block: clamp(85px, 10vw, 130px);
+}
+
+/* SECTION INTRO */
+
+.journey .section-heading {
+  align-items: flex-end;
+  gap: 35px;
+  margin-bottom: 55px;
+}
+
+.journey-intro {
+  max-width: 340px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+/* MAIN GRID */
+
+.journey-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: clamp(24px, 4vw, 55px);
+}
+
+.journey-column {
+  min-width: 0;
+}
+
+/* COLUMN HEADING */
+
+.journey-column-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.journey-column-heading h3 {
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+.journey-heading-line {
+  width: 22px;
+  height: 2px;
+  border-radius: 10px;
+  background: #c5cbd3;
+  opacity: 0.75;
+}
+
+/* SUBHEADINGS */
+
+.journey-subheading {
+  margin: 0 0 15px;
+  color: #b9c1cc;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 1.5px;
+  line-height: 1.6;
+}
+
+/* SPOTLIGHT CARDS */
+
+.journey-reflective-card {
+  width: 100%;
+  max-width: 100%;
+  cursor: default;
+  overflow: hidden;
+}
+
+.journey-reflective-content {
+  position: relative;
+  z-index: 1;
+
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+
+  padding: clamp(19px, 2.4vw, 26px);
+  box-sizing: border-box;
+}
+
+/* CARD TOP */
+
+.journey-reflective-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  color: rgba(244, 244, 245, 0.65);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 1.3px;
+}
+
+.journey-reflective-status {
+  padding: 6px 9px;
+  border: 1px solid rgba(220, 226, 235, 0.2);
+  border-radius: 5px;
+  color: #d0d5de;
+  background: rgba(255, 255, 255, 0.045);
+  font-size: 9px;
+  letter-spacing: 0.8px;
+}
+
+/* CARD MAIN */
+
+.journey-reflective-main {
+  margin-top: auto;
+  margin-bottom: auto;
+  padding-block: 22px;
+}
+
+.journey-reflective-company {
+  margin-bottom: 9px;
+  color: #c3cad5;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 1.8px;
+}
+
+.journey-reflective-main h4 {
+  margin: 0 0 12px;
+  color: #f1f2f5;
+  font-size: clamp(19px, 2vw, 23px);
+  font-weight: 600;
+  letter-spacing: -0.6px;
+  line-height: 1.35;
+}
+
+.journey-reflective-description {
+  max-width: 440px;
+  color: rgba(244, 244, 245, 0.67);
+  font-size: 12px;
+  line-height: 1.9;
+}
+
+/* TECHNOLOGY TAGS */
+
+.journey-reflective-tech {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.journey-reflective-tech span {
+  padding: 7px 10px;
+  border: 1px solid rgba(220, 226, 235, 0.17);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.045);
+  color: #d0d5de;
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+/* EXPERIENCE HIGHLIGHTS */
+
+.journey-reflective-highlights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.journey-reflective-highlights > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid rgba(220, 226, 235, 0.14);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.journey-reflective-highlights strong {
+  color: #f1f2f5;
+  font-size: clamp(18px, 2vw, 22px);
+  font-weight: 600;
+  letter-spacing: -0.7px;
+}
+
+.journey-reflective-highlights span {
+  color: rgba(244, 244, 245, 0.6);
+  font-size: 10px;
+}
+
+/* CARD FOOTER */
+
+.journey-reflective-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 15px;
+  border-top: 1px solid rgba(220, 226, 235, 0.14);
+  color: rgba(244, 244, 245, 0.5);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.7px;
+}
+
+/* EDUCATION CARDS */
+
+.education-list {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.education-reflective-card {
+  width: 100%;
+}
+
+.education-reflective-main {
+  padding-block: 15px;
+}
+
+.education-reflective-main h4 {
+  margin-bottom: 10px;
+}
+
+.education-reflective-detail {
+  margin-top: 10px;
+  color: #aeb7c4;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.7px;
+  line-height: 1.7;
+}
+
+/* SPACE BETWEEN EXPERIENCE CARDS */
+
+.experience-card {
+  margin-top: 32px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 800px) {
+  .journey .section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .journey-intro {
+    max-width: 480px;
+  }
+
+  .journey-grid {
+    grid-template-columns: 1fr;
+    gap: 45px;
+  }
+}
+
+@media (max-width: 480px) {
+  .journey-reflective-content {
+    padding: 19px;
+  }
+
+  .journey-reflective-top {
+    font-size: 8px;
+  }
+
+  .journey-reflective-main h4 {
+    font-size: 19px;
+  }
+
+  .journey-reflective-description {
+    font-size: 11px;
+  }
+
+  .journey-reflective-footer {
+    font-size: 8px;
+  }
+}
+
+/* REDUCED MOTION */
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-reflective-card {
+    transition: none;
+  }
+}
