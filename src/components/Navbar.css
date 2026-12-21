@@ -1,130 +1,131 @@
 .topbar {
-position: fixed;
-top: 0;
-left: 0;
-z-index: 100;
-display: flex;
-align-items: center;
-justify-content: space-between;
-width: 100%;
-height: 76px;
-padding: 0 max(24px, calc((100vw - 1120px) / 2));
-border-bottom: 1px solid rgba(41, 46, 53, 0.7);
-background: rgba(11, 13, 16, 0.82);
-backdrop-filter: blur(18px);
--webkit-backdrop-filter: blur(18px);
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 76px;
+  padding: 0 max(24px, calc((100vw - 1120px) / 2));
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .brand {
-color: var(--text);
-font-size: 19px;
-font-weight: 800;
-letter-spacing: -1px;
+  color: var(--text);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -1px;
 }
 
 .brand span {
-color: var(--accent);
+  color: var(--accent);
 }
 
 .nav-links {
-display: flex;
-align-items: center;
-gap: 30px;
+  display: flex;
+  align-items: center;
+  gap: 30px;
 }
 
 .nav-links > a:not(.nav-cta) {
-color: var(--muted);
-font-size: 12px;
-font-weight: 600;
-transition: color var(--transition);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  transition: color var(--transition);
 }
 
 .nav-links > a:not(.nav-cta):hover {
-color: var(--accent);
+  color: var(--accent);
 }
 
 .nav-cta {
-display: inline-flex;
-align-items: center;
-gap: 9px;
-padding: 11px 16px;
-border: 1px solid var(--border-light);
-border-radius: 4px;
-color: var(--text);
-font-size: 12px;
-font-weight: 700;
-transition:
-background var(--transition),
-border-color var(--transition),
-color var(--transition);
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 16px;
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  transition:
+    background var(--transition),
+    border-color var(--transition),
+    color var(--transition);
 }
 
 .nav-cta:hover {
-border-color: var(--accent);
-background: var(--accent);
-color: var(--bg);
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
 }
 
 .menu-toggle {
-display: none;
-align-items: center;
-justify-content: center;
-width: 42px;
-height: 42px;
-border: 1px solid var(--border);
-border-radius: 4px;
-background: var(--panel);
-color: var(--text);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--text);
 }
 
 /* TABLET AND MOBILE */
 
 @media (max-width: 850px) {
-.topbar {
-height: 68px;
-padding-inline: 24px;
-}
+  .topbar {
+    height: 68px;
+    padding-inline: 24px;
+  }
 
   .menu-toggle {
-display: flex;
-}
+    display: flex;
+  }
 
   .nav-links {
-position: absolute;
-top: 68px;
-right: 0;
-left: 0;
-display: none;
-flex-direction: column;
-align-items: stretch;
-gap: 0;
-padding: 12px 24px 24px;
-border-bottom: 1px solid var(--border);
-background: rgba(11, 13, 16, 0.97);
-backdrop-filter: blur(18px);
-}
+    position: absolute;
+    top: 68px;
+    right: 0;
+    left: 0;
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 12px 24px 24px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(11, 13, 16, 0.97);
+    backdrop-filter: blur(18px);
+  }
 
   .nav-links.nav-open {
-display: flex;
-}
+    display: flex;
+  }
 
   .nav-links > a:not(.nav-cta) {
-padding: 16px 0;
-border-bottom: 1px solid var(--border);
-font-size: 14px;
-}
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
 
   .nav-cta {
-justify-content: center;
-margin-top: 18px;
-padding: 14px;
-}
+    justify-content: center;
+    margin-top: 18px;
+    padding: 14px;
+  }
 }
 
 /* SMALL MOBILE */
 
 @media (max-width: 400px) {
-.topbar {
-padding-inline: 18px;
-}
+  .topbar {
+    padding-inline: 18px;
+  }
 }
