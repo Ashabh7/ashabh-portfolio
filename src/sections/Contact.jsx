@@ -52,7 +52,7 @@ function Contact() {
       label: "LINKEDIN",
       value: "Muhammed Ashabh",
       description: "Let's connect",
-      href: "https://www.linkedin.com/in/muhammed-ashabh-kp-b53118245/",
+      href: "https://www.linkedin.com/in/ashabh/",
       icon: LinkedinMark,
       external: true,
     },
