@@ -9,7 +9,7 @@ function Certifications() {
 
   const certifications = [
     {
-      title: "MERN Stack Development",
+      title: "MERN Stack Developer Training",
       issuer: "Avodha Institutions",
       location: "Kochi, Kerala",
       description:
@@ -20,8 +20,8 @@ function Certifications() {
       ],
     },
     {
-      title: "MERN Stack Development",
-      issuer: "National Skill Development Corporation",
+      title: "MERN Stack Developer",
+      issuer: "National Skill Development Corporation (NSDC)",
       location: "India",
       description: "MERN Stack development certification.",
       images: ["/certificates/nsdc-mern.jpg"],
