@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import "./HalftoneReveal.css";
 
@@ -400,6 +400,10 @@ const HalftoneReveal = ({
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
   const wakeRef = useRef(null);
+
+  // Keep the fallback visible until WebGL has actually drawn a frame.
+  const [showFallback, setShowFallback] = useState(true);
+
   const settings = {
     fit,
     mode: MODES[mode] ?? 0,
@@ -423,12 +427,16 @@ const HalftoneReveal = ({
     clickBurst,
     intro,
   };
+
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
   useEffect(() => {
     const container = containerRef.current;
     const canvas = canvasRef.current;
+
+    setShowFallback(true);
+
     const gl = canvas?.getContext("webgl2", {
       alpha: true,
       premultipliedAlpha: false,
@@ -437,11 +445,20 @@ const HalftoneReveal = ({
       stencil: false,
       preserveDrawingBuffer: false,
     });
+
+    // Unsupported WebGL2: keep the normal image visible.
     if (!container || !canvas || !gl) return undefined;
 
     const maskProgram = link(gl, MASK);
     const viewProgram = link(gl, VIEW);
-    if (!maskProgram || !viewProgram) return undefined;
+
+    // Shader initialization failed: keep the normal image visible.
+    if (!maskProgram || !viewProgram) {
+      if (maskProgram) gl.deleteProgram(maskProgram);
+      if (viewProgram) gl.deleteProgram(viewProgram);
+      return undefined;
+    }
+
     const maskUniforms = locate(gl, maskProgram, [
       "uPrevious",
       "uTexture",
@@ -453,6 +470,7 @@ const HalftoneReveal = ({
       "uStrength",
       "uFade",
     ]);
+
     const viewUniforms = locate(gl, viewProgram, [
       "uImage",
       "uMask",
@@ -484,6 +502,15 @@ const HalftoneReveal = ({
 
     const vao = gl.createVertexArray();
     const buffer = gl.createBuffer();
+
+    if (!vao || !buffer) {
+      if (vao) gl.deleteVertexArray(vao);
+      if (buffer) gl.deleteBuffer(buffer);
+      gl.deleteProgram(maskProgram);
+      gl.deleteProgram(viewProgram);
+      return undefined;
+    }
+
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(
@@ -496,7 +523,17 @@ const HalftoneReveal = ({
     gl.bindVertexArray(null);
 
     const floatMask = !!gl.getExtension("EXT_color_buffer_float");
+
     const imageTexture = gl.createTexture();
+
+    if (!imageTexture) {
+      gl.deleteBuffer(buffer);
+      gl.deleteVertexArray(vao);
+      gl.deleteProgram(maskProgram);
+      gl.deleteProgram(viewProgram);
+      return undefined;
+    }
+
     gl.bindTexture(gl.TEXTURE_2D, imageTexture);
     gl.texImage2D(
       gl.TEXTURE_2D,
@@ -516,8 +553,11 @@ const HalftoneReveal = ({
 
     const createMask = (width, height) => {
       const texture = gl.createTexture();
+      if (!texture) return null;
+
       gl.bindTexture(gl.TEXTURE_2D, texture);
-      if (floatMask)
+
+      if (floatMask) {
         gl.texImage2D(
           gl.TEXTURE_2D,
           0,
@@ -529,7 +569,7 @@ const HalftoneReveal = ({
           gl.HALF_FLOAT,
           null,
         );
-      else
+      } else {
         gl.texImage2D(
           gl.TEXTURE_2D,
           0,
@@ -541,11 +581,19 @@ const HalftoneReveal = ({
           gl.UNSIGNED_BYTE,
           null,
         );
+      }
+
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
       const framebuffer = gl.createFramebuffer();
+      if (!framebuffer) {
+        gl.deleteTexture(texture);
+        return null;
+      }
+
       gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
       gl.framebufferTexture2D(
         gl.FRAMEBUFFER,
@@ -554,27 +602,62 @@ const HalftoneReveal = ({
         texture,
         0,
       );
+
+      const complete =
+        gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+
       gl.clearColor(0, 0, 0, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+      if (!complete) {
+        gl.deleteFramebuffer(framebuffer);
+        gl.deleteTexture(texture);
+        return null;
+      }
+
       return { texture, framebuffer, width, height };
     };
+
     const destroyMask = (target) => {
+      if (!target) return;
       gl.deleteFramebuffer(target.framebuffer);
       gl.deleteTexture(target.texture);
     };
+
     let masks = [createMask(2, 2), createMask(2, 2)];
+
+    if (!masks[0] || !masks[1]) {
+      masks.forEach(destroyMask);
+      gl.deleteTexture(imageTexture);
+      gl.deleteBuffer(buffer);
+      gl.deleteVertexArray(vao);
+      gl.deleteProgram(maskProgram);
+      gl.deleteProgram(viewProgram);
+      return undefined;
+    }
 
     const probe = document
       .createElement("canvas")
       .getContext("2d", { willReadFrequently: true });
+
     const reduce =
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
     const colorCache = new Map();
     const bursts = [];
     const burstData = new Float32Array(MAX_BURSTS * 4);
-    const pointer = { x: 0, y: 0, inside: false, fresh: true, placed: false };
+
+    const pointer = {
+      x: 0,
+      y: 0,
+      inside: false,
+      fresh: true,
+      placed: false,
+    };
+
     const brush = { x: 0, y: 0, px: 0, py: 0 };
+
     const state = {
       width: 1,
       height: 1,
@@ -587,55 +670,82 @@ const HalftoneReveal = ({
       drift: 0,
       trailUntil: 0,
     };
+
     let raf = 0;
     let last = 0;
     let visible = true;
     let alive = true;
+    let hasRendered = false;
 
     const toRgb = (value) => {
       if (colorCache.has(value)) return colorCache.get(value);
+
       let rgb = [0, 0, 0];
+
       if (probe && value) {
         probe.clearRect(0, 0, 1, 1);
         probe.fillStyle = "#000000";
-        probe.fillStyle = /^[0-9a-f]{3,8}$/i.test(value) ? `#${value}` : value;
+        probe.fillStyle = /^[0-9a-f]{3,8}$/i.test(value)
+          ? `#${value}`
+          : value;
         probe.fillRect(0, 0, 1, 1);
+
         const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
         rgb = [r / 255, g / 255, b / 255];
       }
+
       colorCache.set(value, rgb);
       return rgb;
     };
 
     const frameRect = (s) => {
       const { image, width, height } = state;
+
       if (!image) return [0, 0, width, height];
+
       const scale = (s.fit === "cover" ? Math.max : Math.min)(
         width / image.naturalWidth,
         height / image.naturalHeight,
       );
+
       const w = image.naturalWidth * scale;
       const h = image.naturalHeight * scale;
+
       return [(width - w) / 2, (height - h) / 2, w, h];
     };
 
     let resizePending = false;
+
     const applyResize = () => {
       const width = Math.max(1, container.clientWidth);
       const height = Math.max(1, container.clientHeight);
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
       state.width = width;
       state.height = height;
       state.dpr = dpr;
+
       canvas.width = Math.max(1, Math.round(width * dpr));
       canvas.height = Math.max(1, Math.round(height * dpr));
+
       const mw = Math.max(2, Math.round(width * MASK_SCALE));
       const mh = Math.max(2, Math.round(height * MASK_SCALE));
+
       if (mw !== masks[0].width || mh !== masks[0].height) {
         const previous = masks;
-        masks = [createMask(mw, mh), createMask(mw, mh)];
+
+        const nextMasks = [createMask(mw, mh), createMask(mw, mh)];
+
+        if (!nextMasks[0] || !nextMasks[1]) {
+          nextMasks.forEach(destroyMask);
+          return;
+        }
+
+        masks = nextMasks;
+
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER, previous[0].framebuffer);
         gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, masks[0].framebuffer);
+
         gl.blitFramebuffer(
           0,
           0,
@@ -648,9 +758,12 @@ const HalftoneReveal = ({
           gl.COLOR_BUFFER_BIT,
           gl.NEAREST,
         );
+
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
         previous.forEach(destroyMask);
       }
+
       if (!pointer.placed) {
         pointer.x = width / 2;
         pointer.y = height / 2;
@@ -664,48 +777,61 @@ const HalftoneReveal = ({
 
     const drawMask = (s, dt) => {
       const minimum = floatMask ? 0 : 1.5 / 255;
+
       gl.bindFramebuffer(gl.FRAMEBUFFER, masks[1].framebuffer);
       gl.viewport(0, 0, masks[1].width, masks[1].height);
       gl.useProgram(maskProgram);
+
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, masks[0].texture);
+
       gl.uniform1i(maskUniforms.uPrevious, 0);
       gl.uniform2f(maskUniforms.uTexture, masks[1].width, masks[1].height);
       gl.uniform2f(maskUniforms.uView, state.width, state.height);
       gl.uniform2f(maskUniforms.uFrom, brush.px, brush.py);
       gl.uniform2f(maskUniforms.uTo, brush.x, brush.y);
+
       gl.uniform1f(
         maskUniforms.uRadius,
         s.revealRadius * (0.45 + 0.55 * state.presence),
       );
+
       gl.uniform1f(maskUniforms.uSoftness, s.softness);
       gl.uniform1f(maskUniforms.uStrength, state.presence);
+
       gl.uniform1f(
         maskUniforms.uFade,
         Math.max(s.linger > 0 ? dt / s.linger : 1, minimum),
       );
+
       gl.bindVertexArray(vao);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
       masks.reverse();
     };
 
     const drawView = (s, now) => {
       const [fx, fy, fw, fh] = frameRect(s);
       const image = state.image;
+
       const intro = !image
         ? 0
         : !s.intro || reduce
           ? 1
           : Math.min(1, (now - state.introStart) / 1000 / INTRO_SECONDS);
+
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.useProgram(viewProgram);
+
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, imageTexture);
       gl.uniform1i(viewUniforms.uImage, 0);
+
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, masks[0].texture);
       gl.uniform1i(viewUniforms.uMask, 1);
+
       gl.uniform2f(viewUniforms.uResolution, canvas.width, canvas.height);
       gl.uniform2f(viewUniforms.uView, state.width, state.height);
       gl.uniform1f(viewUniforms.uDpr, canvas.width / state.width);
@@ -716,91 +842,125 @@ const HalftoneReveal = ({
       gl.uniform1f(viewUniforms.uCell, s.cellSize);
       gl.uniform1f(viewUniforms.uAngle, (s.angle * Math.PI) / 180);
       gl.uniform1f(viewUniforms.uScale, s.dotScale);
+
       gl.uniform3fv(viewUniforms.uInk, toRgb(s.inkColor));
       gl.uniform3fv(viewUniforms.uAccent, toRgb(s.accentColor));
       gl.uniform3fv(viewUniforms.uPaper, toRgb(s.paperColor));
+
       gl.uniform1f(viewUniforms.uContrast, s.contrast);
       gl.uniform1f(viewUniforms.uBrightness, s.brightness);
       gl.uniform1f(viewUniforms.uInvert, s.invert ? 1 : 0);
       gl.uniform1f(viewUniforms.uRough, s.roughness);
       gl.uniform1f(viewUniforms.uShift, s.misregistration * s.cellSize * 0.35);
+
       gl.uniform3fv(viewUniforms.uMatte, state.matte);
       gl.uniform1f(viewUniforms.uKey, state.key);
       gl.uniform1f(viewUniforms.uReverse, s.reverse ? 1 : 0);
       gl.uniform1f(viewUniforms.uIntro, 1 - (1 - intro) * (1 - intro));
+
       gl.uniform4fv(viewUniforms.uBursts, burstData);
+
       gl.uniform1f(
         viewUniforms.uBurstWidth,
         Math.max(60, s.revealRadius * 0.9),
       );
+
       gl.bindVertexArray(vao);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindVertexArray(null);
+
       return intro;
     };
 
     const frame = (now) => {
       raf = 0;
+
       if (resizePending) {
         resizePending = false;
         applyResize();
       }
+
       if (!alive || !visible || document.hidden) return;
+
       const s = settingsRef.current;
+
       const dt = last
         ? Math.min(0.05, Math.max(0, (now - last) / 1000))
         : 1 / 60;
+
       last = now;
 
       const wandering = s.wander && !reduce;
+
       let targetX = pointer.x;
       let targetY = pointer.y;
+
       if (!pointer.inside && wandering) {
         state.drift = Math.min(1, state.drift + dt / 1.2);
+
         const [wx, wy] = wanderAt(now / 1000, state.width, state.height);
         const k = state.drift * state.drift * (3 - 2 * state.drift);
+
         targetX += (wx - targetX) * k;
         targetY += (wy - targetY) * k;
       } else {
         state.drift = 0;
       }
+
       const engaged = pointer.inside || wandering;
+
       state.presence +=
         ((engaged ? 1 : 0) - state.presence) * (1 - Math.exp(-dt / 0.16));
+
       if (pointer.fresh) {
         brush.x = brush.px = targetX;
         brush.y = brush.py = targetY;
         pointer.fresh = false;
       } else {
         const follow = 1 - Math.exp(-dt / 0.035);
+
         brush.x += (targetX - brush.x) * follow;
         brush.y += (targetY - brush.y) * follow;
       }
 
       burstData.fill(0);
+
       for (let i = bursts.length - 1; i >= 0; i--) {
-        if ((now - bursts[i].start) / 1000 >= BURST_SECONDS)
+        if ((now - bursts[i].start) / 1000 >= BURST_SECONDS) {
           bursts.splice(i, 1);
+        }
       }
+
       bursts.forEach((b, i) => {
         const k = Math.max(0, (now - b.start) / 1000 / BURST_SECONDS);
+
         const reach =
           Math.hypot(
             Math.max(b.x, state.width - b.x),
             Math.max(b.y, state.height - b.y),
           ) + 80;
+
         burstData[i * 4] = b.x;
         burstData[i * 4 + 1] = b.y;
         burstData[i * 4 + 2] = reach * Math.sin((k * Math.PI) / 2);
         burstData[i * 4 + 3] = 1 - k * k * k;
       });
 
-      if (state.presence > 0.002)
+      if (state.presence > 0.002) {
         state.trailUntil = now + s.linger * 1000 + 200;
+      }
+
       drawMask(s, dt);
       brush.px = brush.x;
       brush.py = brush.y;
+
       const intro = drawView(s, now);
+
+      // Hide the fallback only after the canvas has rendered an image frame.
+      if (state.image && !hasRendered && gl.getError() === gl.NO_ERROR) {
+        hasRendered = true;
+        setShowFallback(false);
+      }
 
       const busy =
         engaged ||
@@ -808,103 +968,158 @@ const HalftoneReveal = ({
         bursts.length > 0 ||
         now < state.trailUntil ||
         (state.image && intro < 1);
-      if (busy) raf = requestAnimationFrame(frame);
-      else last = 0;
+
+      if (busy) {
+        raf = requestAnimationFrame(frame);
+      } else {
+        last = 0;
+      }
     };
 
     const wake = () => {
-      if (!raf && alive && visible && !document.hidden)
+      if (!raf && alive && visible && !document.hidden) {
         raf = requestAnimationFrame(frame);
+      }
     };
 
     const image = new Image();
     image.crossOrigin = "anonymous";
     image.decoding = "async";
+
     image.onload = () => {
       if (!alive) return;
-      gl.bindTexture(gl.TEXTURE_2D, imageTexture);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.texImage2D(
-        gl.TEXTURE_2D,
-        0,
-        gl.RGBA,
-        gl.RGBA,
-        gl.UNSIGNED_BYTE,
-        image,
-      );
-      gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(
-        gl.TEXTURE_2D,
-        gl.TEXTURE_MIN_FILTER,
-        gl.LINEAR_MIPMAP_LINEAR,
-      );
-      const sampler = document
-        .createElement("canvas")
-        .getContext("2d", { willReadFrequently: true });
-      if (sampler) {
-        try {
-          const edge = measureEdge(sampler, image);
-          state.matte = edge.matte;
-          state.key = edge.plain ? 1 : 0;
-        } catch {
-          state.key = 0;
+
+      try {
+        gl.bindTexture(gl.TEXTURE_2D, imageTexture);
+
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+
+        gl.texImage2D(
+          gl.TEXTURE_2D,
+          0,
+          gl.RGBA,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          image,
+        );
+
+        gl.generateMipmap(gl.TEXTURE_2D);
+
+        gl.texParameteri(
+          gl.TEXTURE_2D,
+          gl.TEXTURE_MIN_FILTER,
+          gl.LINEAR_MIPMAP_LINEAR,
+        );
+
+        const sampler = document
+          .createElement("canvas")
+          .getContext("2d", { willReadFrequently: true });
+
+        if (sampler) {
+          try {
+            const edge = measureEdge(sampler, image);
+            state.matte = edge.matte;
+            state.key = edge.plain ? 1 : 0;
+          } catch {
+            state.key = 0;
+          }
         }
+
+        state.image = image;
+        state.introStart = performance.now();
+
+        wake();
+      } catch {
+        // Keep the normal image visible if texture upload fails.
+        setShowFallback(true);
       }
-      state.image = image;
-      state.introStart = performance.now();
-      wake();
     };
+
+    image.onerror = () => {
+      setShowFallback(true);
+    };
+
     image.src = src;
 
     const locatePointer = (event) => {
       const rect = container.getBoundingClientRect();
+
       pointer.x = event.clientX - rect.left;
       pointer.y = event.clientY - rect.top;
       pointer.placed = true;
     };
+
     const onMove = (event) => {
       locatePointer(event);
+
       if (!pointer.inside) {
         pointer.inside = true;
         pointer.fresh = true;
       }
+
       wake();
     };
+
     const onLeave = () => {
       pointer.inside = false;
       wake();
     };
+
     const onDown = (event) => {
       onMove(event);
+
       if (
         !settingsRef.current.clickBurst ||
         (event.pointerType === "mouse" && event.button !== 0)
-      )
+      ) {
         return;
-      bursts.push({ x: pointer.x, y: pointer.y, start: performance.now() });
+      }
+
+      bursts.push({
+        x: pointer.x,
+        y: pointer.y,
+        start: performance.now(),
+      });
+
       if (bursts.length > MAX_BURSTS) bursts.shift();
     };
+
     const onVisibility = () => {
       last = 0;
       wake();
     };
+
+    const onContextLost = (event) => {
+      event.preventDefault();
+      alive = false;
+      cancelAnimationFrame(raf);
+      setShowFallback(true);
+    };
+
+    canvas.addEventListener("webglcontextlost", onContextLost);
 
     container.addEventListener("pointermove", onMove, { passive: true });
     container.addEventListener("pointerenter", onMove, { passive: true });
     container.addEventListener("pointerdown", onDown, { passive: true });
     container.addEventListener("pointerleave", onLeave, { passive: true });
     container.addEventListener("pointercancel", onLeave, { passive: true });
+
     document.addEventListener("visibilitychange", onVisibility);
+
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(container);
+
     const intersection = new IntersectionObserver((entries) => {
       visible = entries.some((entry) => entry.isIntersecting);
+
       if (visible) {
         last = 0;
         wake();
       }
     });
+
     intersection.observe(container);
+
     resize();
 
     wakeRef.current = () => {
@@ -916,18 +1131,28 @@ const HalftoneReveal = ({
 
     return () => {
       alive = false;
+
       cancelAnimationFrame(raf);
+
       wakeRef.current = null;
       image.onload = null;
+      image.onerror = null;
+
       resizeObserver.disconnect();
       intersection.disconnect();
+
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+
       container.removeEventListener("pointermove", onMove);
       container.removeEventListener("pointerenter", onMove);
       container.removeEventListener("pointerdown", onDown);
       container.removeEventListener("pointerleave", onLeave);
       container.removeEventListener("pointercancel", onLeave);
+
       document.removeEventListener("visibilitychange", onVisibility);
+
       masks.forEach(destroyMask);
+
       gl.deleteTexture(imageTexture);
       gl.deleteBuffer(buffer);
       gl.deleteVertexArray(vao);
@@ -946,6 +1171,15 @@ const HalftoneReveal = ({
       className={`halftone-reveal${className ? ` ${className}` : ""}`}
       style={style}
     >
+      <img
+        className={`halftone-reveal-fallback${showFallback ? " is-visible" : ""}`}
+        src={src}
+        alt=""
+        aria-hidden="true"
+        draggable="false"
+        style={{ objectFit: fit }}
+      />
+
       <canvas
         ref={canvasRef}
         className="halftone-reveal-canvas"

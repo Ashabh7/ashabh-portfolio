@@ -351,37 +351,50 @@ const startProgram = (gl) => {
   const vertex = compileShader(gl, gl.VERTEX_SHADER, VERTEX);
   const fragment = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT);
   const program = vertex && fragment ? gl.createProgram() : null;
+
   if (!vertex || !fragment || !program) {
     if (vertex) gl.deleteShader(vertex);
     if (fragment) gl.deleteShader(fragment);
     return null;
   }
+
   gl.attachShader(program, vertex);
   gl.attachShader(program, fragment);
   gl.linkProgram(program);
+
   return { program, vertex, fragment };
 };
 
 const finishProgram = (gl, job) => {
   const { program, vertex, fragment } = job;
   const linked = gl.getProgramParameter(program, gl.LINK_STATUS);
+
   if (!linked && !gl.isContextLost()) {
     const broken = [vertex, fragment].filter(
       (shader) => !gl.getShaderParameter(shader, gl.COMPILE_STATUS),
     );
-    if (broken.length)
+
+    if (broken.length) {
       broken.forEach((shader) => console.error(gl.getShaderInfoLog(shader)));
-    else console.error(gl.getProgramInfoLog(program));
+    } else {
+      console.error(gl.getProgramInfoLog(program));
+    }
   }
+
   gl.deleteShader(vertex);
   gl.deleteShader(fragment);
+
   if (!linked) {
     gl.deleteProgram(program);
     return null;
   }
+
   const uniforms = {};
-  for (const name of UNIFORMS)
+
+  for (const name of UNIFORMS) {
     uniforms[name] = gl.getUniformLocation(program, name);
+  }
+
   return { program, uniforms };
 };
 
@@ -426,7 +439,10 @@ const HoloMosaic = ({
   const canvasRef = useRef(null);
   const wakeRef = useRef(null);
   const releaseRef = useRef(0);
+
   const [generation, setGeneration] = useState(0);
+  const [staticFallback, setStaticFallback] = useState(false);
+
   const settings = {
     color: String(color),
     metalColor: String(metalColor),
@@ -462,6 +478,7 @@ const HoloMosaic = ({
     paused,
     dpr,
   };
+
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
@@ -472,35 +489,87 @@ const HoloMosaic = ({
   useEffect(() => {
     const container = containerRef.current;
     const canvas = canvasRef.current;
+
     if (!container || !canvas) return undefined;
+
     cancelAnimationFrame(releaseRef.current);
     releaseRef.current = 0;
-    const gl = canvas.getContext("webgl2", {
-      alpha: true,
-      premultipliedAlpha: true,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      powerPreference: "default",
-    });
-    if (!gl) return undefined;
+
+    // Start with the original animated version.
+    setStaticFallback(false);
+
+    let gl;
+
+    try {
+      gl = canvas.getContext("webgl2", {
+        alpha: true,
+        premultipliedAlpha: true,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        powerPreference: "default",
+      });
+    } catch (error) {
+      console.warn("HoloMosaic: WebGL2 could not be initialized.", error);
+      setStaticFallback(true);
+      return undefined;
+    }
+
+    // Devices without WebGL2 use the CSS fallback.
+    if (!gl) {
+      setStaticFallback(true);
+      return undefined;
+    }
+
     const parallel = gl.getExtension("KHR_parallel_shader_compile");
     let job = startProgram(gl);
-    if (!job) return undefined;
+
+    if (!job) {
+      setStaticFallback(true);
+      return undefined;
+    }
+
     let surface = null;
+
     if (!parallel) {
       surface = finishProgram(gl, job);
       job = null;
-      if (!surface) return undefined;
+
+      if (!surface) {
+        setStaticFallback(true);
+        return undefined;
+      }
     }
+
     const vao = gl.createVertexArray();
+
+    if (!vao) {
+      setStaticFallback(true);
+
+      if (surface) gl.deleteProgram(surface.program);
+
+      if (job) {
+        gl.deleteShader(job.vertex);
+        gl.deleteShader(job.fragment);
+        gl.deleteProgram(job.program);
+      }
+
+      return undefined;
+    }
+
     const probe = document.createElement("canvas");
     probe.width = 1;
     probe.height = 1;
-    const probeContext = probe.getContext("2d", { willReadFrequently: true });
+
+    const probeContext = probe.getContext("2d", {
+      willReadFrequently: true,
+    });
+
     const reduce =
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
     const waveData = new Float32Array(MAX_WAVES * 4);
+
     const state = {
       time: 17 + (settingsRef.current.variation % 97) * 3.1,
       clock: 0,
@@ -522,6 +591,7 @@ const HoloMosaic = ({
       follow: 0,
       waves: [],
     };
+
     let raf = 0;
     let last = 0;
     let visible = true;
@@ -530,18 +600,24 @@ const HoloMosaic = ({
 
     const toRgb = (value, fallback) => {
       if (!probeContext || !value) return fallback;
+
       const css = /^[0-9a-f]{3,8}$/i.test(value) ? `#${value}` : value;
+
       probeContext.clearRect(0, 0, 1, 1);
       probeContext.fillStyle = "#000000";
       probeContext.fillStyle = css;
       probeContext.fillRect(0, 0, 1, 1);
+
       const [r, g, b] = probeContext.getImageData(0, 0, 1, 1).data;
+
       return [r / 255, g / 255, b / 255];
     };
 
     const resolveColors = (s) => {
       const key = `${s.color}|${s.metalColor}`;
+
       if (key === state.colorKey) return;
+
       state.colorKey = key;
       state.color = toRgb(s.color, [0.07, 0.06, 0.09]);
       state.metal = toRgb(s.metalColor, [0.78, 0.8, 0.85]);
@@ -551,6 +627,7 @@ const HoloMosaic = ({
 
     const wander = () => {
       const t = state.time;
+
       return {
         x: 0.46 * aspect() * Math.cos(t * 0.29 + 0.4),
         y: 0.36 * Math.sin(t * 0.41 + 1.1),
@@ -564,21 +641,28 @@ const HoloMosaic = ({
 
     const render = () => {
       if (!surface || lost) return;
+
       const s = settingsRef.current;
       resolveColors(s);
+
       const u = surface.uniforms;
+
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.disable(gl.BLEND);
       gl.useProgram(surface.program);
       gl.bindVertexArray(vao);
+
       waveData.fill(0);
+
       state.waves.forEach((wave, index) => {
         waveData[index * 4] = wave.x;
         waveData[index * 4 + 1] = wave.y;
         waveData[index * 4 + 2] = wave.start;
         waveData[index * 4 + 3] = 1;
       });
+
       const introLive = state.intro < INTRO_SECONDS;
+
       gl.uniform2f(u.uRes, canvas.width, canvas.height);
       gl.uniform1f(u.uPixel, state.ratio);
       gl.uniform1f(u.uTime, state.time);
@@ -603,6 +687,7 @@ const HoloMosaic = ({
       gl.uniform3f(u.uColor, state.color[0], state.color[1], state.color[2]);
       gl.uniform3f(u.uMetal, state.metal[0], state.metal[1], state.metal[2]);
       gl.uniform2f(u.uLight, state.light.x / EYE, state.light.y / EYE);
+
       gl.uniform4f(
         u.uHover,
         state.hover.x,
@@ -610,6 +695,7 @@ const HoloMosaic = ({
         s.mouseRadius,
         0.8 * state.hover.presence * s.mouseStrength,
       );
+
       gl.uniform4fv(u.uWaves, waveData);
       gl.uniform4f(u.uIntro, 0, 0, state.intro, introLive ? 1 : 0);
       gl.uniform1f(u.uFade, s.fade);
@@ -619,33 +705,43 @@ const HoloMosaic = ({
       gl.uniform1f(u.uFrame, state.frame % 613);
       gl.uniform1f(u.uFilter, s.filter);
       gl.uniform1f(u.uFilterSize, s.filterSize);
+
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindVertexArray(null);
     };
 
     const resize = () => {
       const s = settingsRef.current;
+
       const width = Math.max(1, container.clientWidth);
       const height = Math.max(1, container.clientHeight);
       const base = Math.min(s.dpr || window.devicePixelRatio || 1, 2);
       const longest = Math.max(width, height) * base;
+
       const ratio =
-        longest > MAX_RENDER_DIM ? (base * MAX_RENDER_DIM) / longest : base;
+        longest > MAX_RENDER_DIM
+          ? (base * MAX_RENDER_DIM) / longest
+          : base;
+
       const pixelWidth = Math.max(1, Math.round(width * ratio));
       const pixelHeight = Math.max(1, Math.round(height * ratio));
+
       if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
         canvas.width = pixelWidth;
         canvas.height = pixelHeight;
       }
+
       state.width = width;
       state.height = height;
       state.ratio = pixelHeight / height;
+
       if (!state.light.placed) {
         const home = wander();
         state.light.x = home.x;
         state.light.y = home.y;
         state.light.placed = true;
       }
+
       render();
     };
 
@@ -658,55 +754,86 @@ const HoloMosaic = ({
 
     const ready = () => {
       if (surface) return true;
+
+      if (!job || !parallel) return false;
+
       if (
-        !job ||
-        !parallel ||
-        !gl.getProgramParameter(job.program, parallel.COMPLETION_STATUS_KHR)
-      )
+        !gl.getProgramParameter(
+          job.program,
+          parallel.COMPLETION_STATUS_KHR,
+        )
+      ) {
         return false;
+      }
+
       surface = finishProgram(gl, job);
       job = null;
-      return Boolean(surface);
+
+      if (!surface) {
+        setStaticFallback(true);
+        return false;
+      }
+
+      return true;
     };
 
     const frame = (now) => {
       raf = 0;
+
       if (!alive || !visible || document.hidden || lost) return;
+
       if (!ready()) {
-        if (job) raf = requestAnimationFrame(frame);
+        if (job) {
+          raf = requestAnimationFrame(frame);
+        }
+
         return;
       }
+
       const s = settingsRef.current;
+
       const dt =
         last && state.started ? Math.min(0.05, (now - last) / 1000) : 0;
+
       last = now;
       state.started = true;
+
       const moving = !s.paused && !reduce;
+
       if (moving) {
         state.frame += 1;
         state.clock += dt;
         state.intro += dt;
+
         state.time += dt * s.speed;
+
         state.waves = state.waves.filter(
           (wave) => state.clock - wave.start < WAVE_SECONDS,
         );
       } else if (state.intro < INTRO_SECONDS) {
         state.intro = INTRO_SECONDS;
       }
+
       const { pointer, light, hover } = state;
+
       const active = s.mouseInteraction && pointer.inside && !reduce;
       const target = active ? toSurface(pointer.x, pointer.y) : null;
+
       state.follow +=
         ((active ? 1 : 0) - state.follow) *
         (1 - Math.exp(-dt / (active ? 0.45 : 1.2)));
+
       const home = wander();
+
       const goal = target
         ? {
             x: home.x + (target.x - home.x) * state.follow,
             y: home.y + (target.y - home.y) * state.follow,
           }
         : home;
+
       if (dt > 0) spring(light, goal, 38, 11, dt);
+
       if (target) {
         if (!hover.placed) {
           hover.x = target.x;
@@ -715,35 +842,49 @@ const HoloMosaic = ({
           hover.vy = 0;
           hover.placed = true;
         }
+
         if (dt > 0) spring(hover, target, 90, 18, dt);
       }
+
       const hoverGoal = target ? 1 : 0;
+
       hover.presence +=
         (hoverGoal - hover.presence) *
         (1 - Math.exp(-dt / (hoverGoal > hover.presence ? 0.3 : 0.6)));
+
       if (!target && hover.presence < 0.001) hover.placed = false;
+
       render();
+
       const settling =
         Math.abs(hoverGoal - hover.presence) > 0.002 ||
         Math.hypot(light.vx, light.vy) > 0.0005 ||
         Math.hypot(goal.x - light.x, goal.y - light.y) > 0.0005 ||
         Math.hypot(hover.vx, hover.vy) > 0.0005;
+
       const animating =
         moving &&
         (s.speed > 0 || state.intro < INTRO_SECONDS || state.waves.length > 0);
-      if (animating || settling) raf = requestAnimationFrame(frame);
-      else last = 0;
+
+      if (animating || settling) {
+        raf = requestAnimationFrame(frame);
+      } else {
+        last = 0;
+      }
     };
 
     const wake = () => {
-      if (!raf && alive && visible && !document.hidden && !lost)
+      if (!raf && alive && visible && !document.hidden && !lost) {
         raf = requestAnimationFrame(frame);
+      }
     };
 
     const locate = (event) => {
       const rect = container.getBoundingClientRect();
+
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
+
       return {
         x,
         y,
@@ -753,34 +894,52 @@ const HoloMosaic = ({
 
     const onPointerMove = (event) => {
       const spot = locate(event);
+
       state.pointer.x = spot.x;
       state.pointer.y = spot.y;
       state.pointer.inside = spot.inside;
+
       wake();
     };
 
     const onPointerDown = (event) => {
       const s = settingsRef.current;
+
       if (
         !s.mouseInteraction ||
         !s.flipOnClick ||
         event.button !== 0 ||
         reduce ||
         s.paused
-      )
+      ) {
         return;
+      }
+
       if (
         event.target instanceof Element &&
         event.target.closest(
           'a, button, input, textarea, select, label, [role="button"]',
         )
-      )
+      ) {
         return;
+      }
+
       const spot = locate(event);
+
       if (!spot.inside) return;
+
       const point = toSurface(spot.x, spot.y);
-      state.waves.push({ x: point.x, y: point.y, start: state.clock });
-      while (state.waves.length > MAX_WAVES) state.waves.shift();
+
+      state.waves.push({
+        x: point.x,
+        y: point.y,
+        start: state.clock,
+      });
+
+      while (state.waves.length > MAX_WAVES) {
+        state.waves.shift();
+      }
+
       wake();
     };
 
@@ -796,31 +955,54 @@ const HoloMosaic = ({
 
     const onLost = (event) => {
       event.preventDefault();
+
       lost = true;
+
       cancelAnimationFrame(raf);
       raf = 0;
+
+      // Show the static version if the GPU context disappears.
+      setStaticFallback(true);
     };
 
-    const onRestored = () => setGeneration((value) => value + 1);
+    const onRestored = () => {
+      setGeneration((value) => value + 1);
+    };
 
     const resizeObserver = new ResizeObserver(resize);
+
     resizeObserver.observe(container);
+
     const intersection = new IntersectionObserver((entries) => {
       visible = entries.some((entry) => entry.isIntersecting);
+
       if (visible) {
         last = 0;
         wake();
       }
     });
+
     intersection.observe(container);
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
+
+    window.addEventListener("pointermove", onPointerMove, {
+      passive: true,
+    });
+
     window.addEventListener("pointerdown", onPointerDown);
-    document.documentElement.addEventListener("pointerleave", onPointerLeave);
+
+    document.documentElement.addEventListener(
+      "pointerleave",
+      onPointerLeave,
+    );
+
     document.addEventListener("visibilitychange", onVisibility);
+
     canvas.addEventListener("webglcontextlost", onLost);
     canvas.addEventListener("webglcontextrestored", onRestored);
+
     resize();
     wake();
+
     wakeRef.current = () => {
       if (!raf) render();
       wake();
@@ -828,52 +1010,78 @@ const HoloMosaic = ({
 
     return () => {
       alive = false;
+
       cancelAnimationFrame(raf);
+
       wakeRef.current = null;
+
       resizeObserver.disconnect();
       intersection.disconnect();
+
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerDown);
+
       document.documentElement.removeEventListener(
         "pointerleave",
         onPointerLeave,
       );
+
       document.removeEventListener("visibilitychange", onVisibility);
+
       canvas.removeEventListener("webglcontextlost", onLost);
       canvas.removeEventListener("webglcontextrestored", onRestored);
+
       if (!gl.isContextLost()) {
         gl.deleteVertexArray(vao);
-        if (surface) gl.deleteProgram(surface.program);
+
+        if (surface) {
+          gl.deleteProgram(surface.program);
+        }
+
         const release = () => {
           if (!job || gl.isContextLost()) return;
+
           if (
             parallel &&
-            !gl.getProgramParameter(job.program, parallel.COMPLETION_STATUS_KHR)
+            !gl.getProgramParameter(
+              job.program,
+              parallel.COMPLETION_STATUS_KHR,
+            )
           ) {
             requestAnimationFrame(release);
             return;
           }
+
           gl.deleteShader(job.vertex);
           gl.deleteShader(job.fragment);
           gl.deleteProgram(job.program);
+
           job = null;
         };
+
         release();
       }
+
       const free = () => {
         releaseRef.current = 0;
-        if (!canvas.isConnected && !gl.isContextLost())
+
+        if (!canvas.isConnected && !gl.isContextLost()) {
           gl.getExtension("WEBGL_lose_context")?.loseContext();
+        }
       };
-      if (canvas.isConnected) releaseRef.current = requestAnimationFrame(free);
-      else free();
+
+      if (canvas.isConnected) {
+        releaseRef.current = requestAnimationFrame(free);
+      } else {
+        free();
+      }
     };
   }, [generation]);
 
   return (
     <div
       ref={containerRef}
-      className={`holo-mosaic-container${className ? ` ${className}` : ""}`}
+      className={`holo-mosaic-container${className ? ` ${className}` : ""}${staticFallback ? " holo-mosaic-static" : ""}`}
       {...rest}
     >
       {/* Base HoloMosaic */}
@@ -906,6 +1114,7 @@ const HoloMosaic = ({
           intro
           faceColor="#AEB6C2"
         />
+
         <div className="hero-subtitle">
           <DepthText
             text={

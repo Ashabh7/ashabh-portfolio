@@ -1,7 +1,36 @@
+import { useEffect, useState } from "react";
 import LiquidChrome from "./LiquidChrome";
 import "./GlobalBackground.css";
 
 function GlobalBackground() {
+  const [supportsWebGL, setSupportsWebGL] = useState(null);
+
+  useEffect(() => {
+    let canvas;
+
+    try {
+      canvas = document.createElement("canvas");
+      const gl = canvas.getContext("webgl2");
+
+      setSupportsWebGL(Boolean(gl));
+
+      if (gl) {
+        const loseContext = gl.getExtension("WEBGL_lose_context");
+        loseContext?.loseContext();
+      }
+    } catch {
+      setSupportsWebGL(false);
+    }
+  }, []);
+
+  if (supportsWebGL === null) {
+    return <div className="global-background global-background--mobile" />;
+  }
+
+  if (!supportsWebGL) {
+    return <div className="global-background global-background--mobile" />;
+  }
+
   return (
     <div className="global-background">
       <LiquidChrome
