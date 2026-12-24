@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useEffect, useRef, useState } from 'react';
-import * as THREE from 'three';
-import './PaperCrumple.css';
+import { useEffect, useRef, useState } from "react";
+import * as THREE from "three";
+import "./PaperCrumple.css";
 
 const spring = (value = 0) => ({ value, target: value, velocity: 0 });
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -46,7 +46,15 @@ function randomSource(seed) {
   };
 }
 
-function createPaperPath(rest, triangles, shortSide, density, sharpness, depth, seed) {
+function createPaperPath(
+  rest,
+  triangles,
+  shortSide,
+  density,
+  sharpness,
+  depth,
+  seed,
+) {
   const count = rest.length / 3;
   const points = Float64Array.from(rest);
   const previous = Float64Array.from(rest);
@@ -63,7 +71,7 @@ function createPaperPath(rest, triangles, shortSide, density, sharpness, depth, 
       x: Math.cos(angle),
       y: Math.sin(angle),
       phase: random() * Math.PI * 2,
-      weight: random() * 0.6 + 0.4
+      weight: random() * 0.6 + 0.4,
     };
   });
 
@@ -81,7 +89,7 @@ function createPaperPath(rest, triangles, shortSide, density, sharpness, depth, 
 
         const length = Math.hypot(
           rest[a * 3] - rest[b * 3],
-          rest[a * 3 + 1] - rest[b * 3 + 1]
+          rest[a * 3 + 1] - rest[b * 3 + 1],
         );
 
         edges.push(a * 3, b * 3, length);
@@ -91,7 +99,7 @@ function createPaperPath(rest, triangles, shortSide, density, sharpness, depth, 
 
         const length = Math.hypot(
           rest[c] - rest[d],
-          rest[c + 1] - rest[d + 1]
+          rest[c + 1] - rest[d + 1],
         );
 
         const mx = (rest[c] + rest[d]) * 0.5;
@@ -101,12 +109,14 @@ function createPaperPath(rest, triangles, shortSide, density, sharpness, depth, 
 
         for (const guide of guides) {
           const distance = Math.abs(
-            Math.sin(((mx * guide.x + my * guide.y) / shortSide) * 4 + guide.phase)
+            Math.sin(
+              ((mx * guide.x + my * guide.y) / shortSide) * 4 + guide.phase,
+            ),
           );
 
           weakness = Math.max(
             weakness,
-            Math.exp(-distance * distance * 80) * guide.weight
+            Math.exp(-distance * distance * 80) * guide.weight,
           );
         }
 
@@ -127,7 +137,7 @@ function createPaperPath(rest, triangles, shortSide, density, sharpness, depth, 
   for (let i = 0; i < rest.length; i += 3) {
     initialRadius = Math.max(
       initialRadius,
-      Math.hypot(rest[i] / 0.94, rest[i + 1] / 1.02)
+      Math.hypot(rest[i] / 0.94, rest[i + 1] / 1.02),
     );
   }
 
@@ -153,10 +163,8 @@ function createPaperPath(rest, triangles, shortSide, density, sharpness, depth, 
 
       points[a] += dx * amount;
       points[b] -= dx * amount;
-
       points[a + 1] += dy * amount;
       points[b + 1] -= dy * amount;
-
       points[a + 2] += dz * amount;
       points[b + 2] -= dz * amount;
     }
@@ -240,7 +248,8 @@ function createPaperPath(rest, triangles, shortSide, density, sharpness, depth, 
 
         const side = previousDistance >= 0 ? 1 : -1;
 
-        if (distance * side >= thickness || Math.abs(distance) > margin) continue;
+        if (distance * side >= thickness || Math.abs(distance) > margin)
+          continue;
 
         const pb = dx * bx + dy * by + dz * bz;
         const pc = dx * cx + dy * cy + dz * cz;
@@ -297,10 +306,7 @@ function createPaperPath(rest, triangles, shortSide, density, sharpness, depth, 
       }
 
       points[i + 2] +=
-        (buckle / density) *
-        shortSide *
-        0.0007 *
-        Math.sin(progress * Math.PI);
+        (buckle / density) * shortSide * 0.0007 * Math.sin(progress * Math.PI);
     }
 
     for (let pass = 0; pass < 18; pass++) {
@@ -334,7 +340,7 @@ function createPaperPath(rest, triangles, shortSide, density, sharpness, depth, 
       const length = Math.hypot(
         points[a] - points[b],
         points[a + 1] - points[b + 1],
-        points[a + 2] - points[b + 2]
+        points[a + 2] - points[b + 2],
       );
 
       if (length < hinges[h + 2] * 0.86) {
@@ -357,8 +363,7 @@ function createPaperPath(rest, triangles, shortSide, density, sharpness, depth, 
       for (let i = 0; i < points.length; i++) {
         const target = folded[i] + (rest[i] - folded[i]) * unfold;
 
-        points[i] +=
-          (target - points[i]) * (i % 3 === 2 ? 0.04 : 0.22);
+        points[i] += (target - points[i]) * (i % 3 === 2 ? 0.04 : 0.22);
       }
 
       constrain(hinges, 4, 0.7, pass % 2 === 0);
@@ -373,13 +378,13 @@ function createPaperPath(rest, triangles, shortSide, density, sharpness, depth, 
 
 const PaperCrumple = ({
   src,
-  alt = 'Crumplable image',
-  backSrc = '',
+  alt = "Crumplable image",
+  backSrc = "",
   width = 320,
   height = 400,
   sceneHeight = 560,
-  imageFit = 'cover',
-  releaseBehavior = 'restore',
+  imageFit = "cover",
+  releaseBehavior = "restore",
   crumpleAmount = 0.85,
   crumpleDuration = 0.55,
   releaseDuration = 0.4,
@@ -387,7 +392,7 @@ const PaperCrumple = ({
   foldSharpness = 0.6,
   wrinkleDepth = 0.65,
   creaseStrength = 0.18,
-  paperColor = '#f4f0e8',
+  paperColor = "#f4f0e8",
   roughness = 0.92,
   paperTexture = 0.08,
   lightIntensity = 1.8,
@@ -405,8 +410,8 @@ const PaperCrumple = ({
   resetKey = 0,
   onStateChange,
   onError,
-  className = '',
-  style
+  className = "",
+  style,
 }) => {
   const pathCache = useRef(null);
   const rootRef = useRef(null);
@@ -415,7 +420,7 @@ const PaperCrumple = ({
   const resetRef = useRef(null);
   const cancelRef = useRef(null);
 
-  const [status, setStatus] = useState('loading');
+  const [status, setStatus] = useState("loading");
 
   const options = useRef({
     releaseBehavior,
@@ -429,7 +434,7 @@ const PaperCrumple = ({
     returnToOrigin,
     disabled,
     onStateChange,
-    onError
+    onError,
   });
 
   options.current = {
@@ -444,7 +449,7 @@ const PaperCrumple = ({
     returnToOrigin,
     disabled,
     onStateChange,
-    onError
+    onError,
   };
 
   useEffect(() => {
@@ -454,11 +459,12 @@ const PaperCrumple = ({
 
     if (!root || !canvas || !hit) return;
 
-    setStatus('loading');
+    setStatus("loading");
 
     hit.disabled = true;
-    hit.dataset.held = 'false';
-    hit.setAttribute('aria-pressed', 'false');
+    hit.dataset.held = "false";
+    hit.dataset.pressing = "false";
+    hit.setAttribute("aria-pressed", "false");
 
     const initialRect = root.getBoundingClientRect();
     const initialWidth = Math.max(1, finite(width, 320));
@@ -467,11 +473,17 @@ const PaperCrumple = ({
     const initialScale = Math.min(
       1,
       Math.max(1, initialRect.width - 48) / initialWidth,
-      Math.max(1, initialRect.height - 48) / initialHeight
+      Math.max(1, initialRect.height - 48) / initialHeight,
     );
 
-    root.style.setProperty('--pc-image-width', `${initialWidth * initialScale}px`);
-    root.style.setProperty('--pc-image-height', `${initialHeight * initialScale}px`);
+    root.style.setProperty(
+      "--pc-image-width",
+      `${initialWidth * initialScale}px`,
+    );
+    root.style.setProperty(
+      "--pc-image-height",
+      `${initialHeight * initialScale}px`,
+    );
 
     let renderer;
 
@@ -480,13 +492,13 @@ const PaperCrumple = ({
         canvas,
         alpha: true,
         antialias: true,
-        powerPreference: 'low-power'
+        powerPreference: "low-power",
       });
     } catch (error) {
-      setStatus('error');
+      setStatus("error");
 
       options.current.onError?.(
-        error instanceof Error ? error : new Error('WebGL is unavailable.')
+        error instanceof Error ? error : new Error("WebGL is unavailable."),
       );
 
       return;
@@ -525,8 +537,7 @@ const PaperCrumple = ({
           columns;
 
         const v =
-          (row + (row > 0 && row < rows ? (rng() - 0.5) * 0.5 : 0)) /
-          rows;
+          (row + (row > 0 && row < rows ? (rng() - 0.5) * 0.5 : 0)) / rows;
 
         const x = u - 0.5;
         const y = (v - 0.5) * aspect;
@@ -566,7 +577,7 @@ const PaperCrumple = ({
       foldTotal,
       sharpness,
       depth,
-      seed
+      seed,
     ]);
 
     if (pathCache.current?.key !== pathKey) {
@@ -579,8 +590,8 @@ const PaperCrumple = ({
           foldTotal,
           sharpness,
           depth,
-          finite(seed, 7)
-        )
+          finite(seed, 7),
+        ),
       };
     }
 
@@ -603,16 +614,20 @@ const PaperCrumple = ({
     const geometry = new THREE.BufferGeometry();
 
     geometry.setAttribute(
-      'position',
-      new THREE.BufferAttribute(renderPositions, 3).setUsage(THREE.DynamicDrawUsage)
+      "position",
+      new THREE.BufferAttribute(renderPositions, 3).setUsage(
+        THREE.DynamicDrawUsage,
+      ),
     );
 
     geometry.setAttribute(
-      'normal',
-      new THREE.BufferAttribute(renderNormals, 3).setUsage(THREE.DynamicDrawUsage)
+      "normal",
+      new THREE.BufferAttribute(renderNormals, 3).setUsage(
+        THREE.DynamicDrawUsage,
+      ),
     );
 
-    geometry.setAttribute('uv', new THREE.BufferAttribute(renderUvs, 2));
+    geometry.setAttribute("uv", new THREE.BufferAttribute(renderUvs, 2));
 
     const grainData = new Uint8Array(128 * 128 * 4);
 
@@ -640,44 +655,44 @@ const PaperCrumple = ({
       bumpScale: textureStrength * 0.32,
       alphaTest: 0.04,
       alphaToCoverage: true,
-      flatShading: false
+      flatShading: false,
     };
 
     const frontMaterial = new THREE.MeshStandardMaterial({
       ...materialOptions,
-      side: THREE.FrontSide
+      side: THREE.FrontSide,
     });
 
     const backMaterial = new THREE.MeshStandardMaterial({
       ...materialOptions,
       side: THREE.BackSide,
-      color: backSrc ? '#ffffff' : paperColor
+      color: backSrc ? "#ffffff" : paperColor,
     });
 
     const lighting = { value: 0 };
 
     for (const material of [frontMaterial, backMaterial]) {
-      material.onBeforeCompile = shader => {
+      material.onBeforeCompile = (shader) => {
         shader.uniforms.paperLighting = lighting;
         shader.uniforms.paperGrain = { value: textureStrength };
 
         shader.fragmentShader =
-          'uniform float paperLighting;\nuniform float paperGrain;\n' +
+          "uniform float paperLighting;\nuniform float paperGrain;\n" +
           shader.fragmentShader;
 
         shader.fragmentShader = shader.fragmentShader.replace(
-          '#include <map_fragment>',
+          "#include <map_fragment>",
           `
           #include <map_fragment>
           #ifdef USE_MAP
             if (vMapUv.x < 0.0 || vMapUv.x > 1.0 || vMapUv.y < 0.0 || vMapUv.y > 1.0) discard;
-            ${material === backMaterial && !backSrc ? 'diffuseColor.rgb = diffuse;' : ''}
+            ${material === backMaterial && !backSrc ? "diffuseColor.rgb = diffuse;" : ""}
           #endif
-        `
+          `,
         );
 
         shader.fragmentShader = shader.fragmentShader.replace(
-          '#include <opaque_fragment>',
+          "#include <opaque_fragment>",
           `
           outgoingLight = mix(diffuseColor.rgb, outgoingLight, paperLighting);
           #ifdef USE_BUMPMAP
@@ -686,29 +701,29 @@ const PaperCrumple = ({
             outgoingLight *= mix(vec3(1.0), tint * (0.59 + 0.46 * fiber), paperGrain);
           #endif
           #include <opaque_fragment>
-        `
+          `,
         );
       };
 
       material.customProgramCacheKey = () =>
-        `paper-${material === backMaterial && !backSrc ? 'stock' : 'print'}`;
+        `paper-${material === backMaterial && !backSrc ? "stock" : "print"}`;
     }
 
     const depthMaterial = new THREE.MeshDepthMaterial({
       depthPacking: THREE.RGBADepthPacking,
       alphaTest: 0.04,
-      side: THREE.DoubleSide
+      side: THREE.DoubleSide,
     });
 
-    depthMaterial.onBeforeCompile = shader => {
+    depthMaterial.onBeforeCompile = (shader) => {
       shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <map_fragment>',
+        "#include <map_fragment>",
         `
         #include <map_fragment>
         #ifdef USE_MAP
           if (vMapUv.x < 0.0 || vMapUv.x > 1.0 || vMapUv.y < 0.0 || vMapUv.y > 1.0) discard;
         #endif
-      `
+        `,
       );
     };
 
@@ -734,7 +749,7 @@ const PaperCrumple = ({
 
     const light = new THREE.DirectionalLight(
       0xfffaf0,
-      Math.max(0, finite(lightIntensity, 1.8))
+      Math.max(0, finite(lightIntensity, 1.8)),
     );
 
     light.castShadow = shadow;
@@ -749,7 +764,7 @@ const PaperCrumple = ({
 
     const floorMaterial = new THREE.ShadowMaterial({
       opacity: clamp(finite(shadowOpacity, 0.08), 0, 1),
-      depthWrite: false
+      depthWrite: false,
     });
 
     const floor = new THREE.Mesh(floorGeometry, floorMaterial);
@@ -779,6 +794,7 @@ const PaperCrumple = ({
 
     const anchor = new THREE.Vector3();
     const world = new THREE.Vector3();
+
     const corner = new THREE.Vector3();
 
     const a = new THREE.Vector3();
@@ -793,7 +809,6 @@ const PaperCrumple = ({
     let viewportHeight = 1;
     let scale = paperWidth;
 
-    // Starting position of the paper on the right side.
     let homeX = 0;
     let positionedInitially = false;
 
@@ -802,6 +817,8 @@ const PaperCrumple = ({
     let lastX = 0;
     let lastY = 0;
     let lastMove = 0;
+    let pointerDownAt = 0;
+    let tapReleaseTimer = null;
 
     let speedX = 0;
     let speedY = 0;
@@ -818,11 +835,11 @@ const PaperCrumple = ({
 
     let frame = 0;
     let lastTime = 0;
-    let state = 'flat';
+    let state = "flat";
 
     const textures = new Set();
 
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     let reduceMotion = media.matches;
 
     let previousAmount = -1;
@@ -846,11 +863,11 @@ const PaperCrumple = ({
       previousMemory = memory.value;
 
       const fold = clamp(amount.value, 0, 1);
-      const frame = fold * (paperPath.samples.length - 1);
+      const framePosition = fold * (paperPath.samples.length - 1);
 
-      const lower = Math.floor(frame);
+      const lower = Math.floor(framePosition);
       const upper = Math.min(lower + 1, paperPath.samples.length - 1);
-      const mix = frame - lower;
+      const mix = framePosition - lower;
 
       const from = paperPath.samples[lower];
       const to = paperPath.samples[upper];
@@ -908,7 +925,7 @@ const PaperCrumple = ({
           const weight = THREE.MathUtils.smoothstep(
             dot,
             0.88 - (1 - sharpness) * 0.18,
-            0.98
+            0.98,
           );
 
           nx += faceNormals[neighbor] * weight;
@@ -936,48 +953,12 @@ const PaperCrumple = ({
       lighting.value = THREE.MathUtils.lerp(
         Math.min(0.42, 2 * textureStrength),
         1,
-        THREE.MathUtils.smoothstep(fold + memory.value, 0, 0.4)
+        THREE.MathUtils.smoothstep(fold + memory.value, 0, 0.4),
       );
-    }
-
-    function placeHitTarget() {
-      const bounds = geometry.boundingBox;
-
-      if (!bounds) return;
-
-      let minX = Infinity;
-      let minY = Infinity;
-      let maxX = -Infinity;
-      let maxY = -Infinity;
-
-      for (let i = 0; i < 8; i++) {
-        corner.set(
-          i & 1 ? bounds.max.x : bounds.min.x,
-          i & 2 ? bounds.max.y : bounds.min.y,
-          i & 4 ? bounds.max.z : bounds.min.z
-        );
-
-        corner.applyMatrix4(sheet.matrixWorld).project(camera);
-
-        const x = ((corner.x + 1) * viewportWidth) / 2;
-        const y = ((1 - corner.y) * viewportHeight) / 2;
-
-        minX = Math.min(minX, x);
-        maxX = Math.max(maxX, x);
-        minY = Math.min(minY, y);
-        maxY = Math.max(maxY, y);
-      }
-
-      hit.style.transform = `translate3d(${minX}px, ${minY}px, 0)`;
-      hit.style.width = `${Math.max(24, maxX - minX)}px`;
-      hit.style.height = `${Math.max(24, maxY - minY)}px`;
     }
 
     function setPointer(x, y) {
-      pointer.set(
-        (x / viewportWidth) * 2 - 1,
-        1 - (y / viewportHeight) * 2
-      );
+      pointer.set((x / viewportWidth) * 2 - 1, 1 - (y / viewportHeight) * 2);
 
       raycaster.setFromCamera(pointer, camera);
     }
@@ -989,9 +970,7 @@ const PaperCrumple = ({
         return;
       }
 
-      const dt = lastTime
-        ? Math.min(0.04, (time - lastTime) / 1000)
-        : 1 / 60;
+      const dt = lastTime ? Math.min(0.04, (time - lastTime) / 1000) : 1 / 60;
 
       lastTime = time;
 
@@ -1009,7 +988,7 @@ const PaperCrumple = ({
             s,
             dt,
             s === amount || s === memory ? duration : 0.42,
-            reduceMotion
+            reduceMotion,
           ) || moving;
       }
 
@@ -1019,7 +998,7 @@ const PaperCrumple = ({
 
       sheet.rotation.set(tiltX.value, tiltY.value, baseRotation);
 
-      if (held && !keyboard && opts.draggable) {
+      if (held && !keyboard && opts.draggable && pointerId !== null) {
         const attribute = geometry.attributes.position;
 
         anchor.set(0, 0, 0);
@@ -1056,7 +1035,7 @@ const PaperCrumple = ({
           corner.set(
             i & 1 ? shadowBounds.max.x : shadowBounds.min.x,
             i & 2 ? shadowBounds.max.y : shadowBounds.min.y,
-            i & 4 ? shadowBounds.max.z : shadowBounds.min.z
+            i & 4 ? shadowBounds.max.z : shadowBounds.min.z,
           );
 
           corner.applyMatrix4(sheet.matrixWorld);
@@ -1068,8 +1047,6 @@ const PaperCrumple = ({
       }
 
       renderer.render(scene, camera);
-
-      placeHitTarget();
 
       if (moving) wake();
     }
@@ -1098,7 +1075,7 @@ const PaperCrumple = ({
         Math.min(
           1,
           Math.max(1, viewportWidth - 48) / paperWidth,
-          Math.max(1, viewportHeight - 48) / paperHeight
+          Math.max(1, viewportHeight - 48) / paperHeight,
         );
 
       sheet.scale.setScalar(scale);
@@ -1121,7 +1098,7 @@ const PaperCrumple = ({
       light.position.set(
         Math.sin(angle) * reach,
         Math.cos(angle) * reach,
-        reach * 4
+        reach * 4,
       );
 
       light.shadow.camera.left = -reach;
@@ -1136,14 +1113,13 @@ const PaperCrumple = ({
       floor.position.z = -scale * shortSide * 0.12;
       floor.scale.set(viewportWidth * 4, viewportHeight * 4, 1);
 
-      root.style.setProperty('--pc-image-width', `${scale}px`);
-      root.style.setProperty('--pc-image-height', `${scale * aspect}px`);
+      root.style.setProperty("--pc-image-width", `${scale}px`);
+      root.style.setProperty("--pc-image-height", `${scale * aspect}px`);
 
       if (!held) {
         const limitX = Math.max(0, (viewportWidth - scale) / 2 - 16);
         const limitY = Math.max(0, (viewportHeight - scale * aspect) / 2 - 16);
 
-        // Keep the paper on the right side when first displayed.
         const newHomeX = limitX;
 
         if (!positionedInitially) {
@@ -1166,19 +1142,30 @@ const PaperCrumple = ({
         homeX = newHomeX;
       }
 
+      root.style.setProperty(
+        "--pc-hit-left",
+        `${viewportWidth / 2 + homeX - scale / 2}px`,
+      );
+
       wake();
       renderer.render(scene, camera);
     }
 
     function finish(instant = false) {
+      if (tapReleaseTimer !== null) {
+        clearTimeout(tapReleaseTimer);
+        tapReleaseTimer = null;
+      }
+
       if (!held) return;
 
       const opts = options.current;
 
       held = false;
 
-      hit.setAttribute('aria-pressed', 'false');
-      hit.dataset.held = 'false';
+      hit.setAttribute("aria-pressed", "false");
+      hit.dataset.held = "false";
+      hit.dataset.pressing = "false";
 
       const captured = pointerId;
       pointerId = null;
@@ -1187,17 +1174,17 @@ const PaperCrumple = ({
         hit.releasePointerCapture(captured);
       }
 
-      if (opts.releaseBehavior === 'stay') {
+      if (opts.releaseBehavior === "stay") {
         amount.target = amount.value;
         amount.velocity = 0;
       } else {
         amount.target = 0;
 
         memory.target =
-          opts.releaseBehavior === 'creased'
+          opts.releaseBehavior === "creased"
             ? Math.max(
                 memory.value,
-                peak * clamp(finite(opts.creaseStrength, 0.18), 0, 1)
+                peak * clamp(finite(opts.creaseStrength, 0.18), 0, 1),
               )
             : 0;
       }
@@ -1205,20 +1192,19 @@ const PaperCrumple = ({
       tiltX.target = 0;
       tiltY.target = 0;
 
-      if (opts.returnToOrigin && opts.releaseBehavior !== 'stay') {
-        // Return to the original right-side position.
+      if (opts.returnToOrigin && opts.releaseBehavior !== "stay") {
         posX.target = homeX;
         posY.target = 0;
       } else {
         const bounds = geometry.boundingBox;
 
         const spanX =
-          opts.releaseBehavior === 'stay' && bounds
+          opts.releaseBehavior === "stay" && bounds
             ? bounds.max.x - bounds.min.x
             : 1;
 
         const spanY =
-          opts.releaseBehavior === 'stay' && bounds
+          opts.releaseBehavior === "stay" && bounds
             ? bounds.max.y - bounds.min.y
             : aspect;
 
@@ -1236,32 +1222,22 @@ const PaperCrumple = ({
 
         const limitX = Math.min(
           Math.max(0, finite(opts.dragRadius, 180)),
-          Math.max(0, viewportWidth / 2 - halfWidth - 16)
+          Math.max(0, viewportWidth / 2 - halfWidth - 16),
         );
 
         const limitY = Math.min(
           Math.max(0, finite(opts.dragRadius, 180)),
-          Math.max(0, viewportHeight / 2 - halfHeight - 16)
+          Math.max(0, viewportHeight / 2 - halfHeight - 16),
         );
 
         const coast =
-          !reduceMotion &&
-          !keyboard &&
-          performance.now() - lastMove < 90
+          !reduceMotion && !keyboard && performance.now() - lastMove < 90
             ? 0.06
             : 0;
 
-        posX.target = clamp(
-          posX.value + speedX * coast,
-          -limitX,
-          limitX
-        );
+        posX.target = clamp(posX.value + speedX * coast, -limitX, limitX);
 
-        posY.target = clamp(
-          posY.value - speedY * coast,
-          -limitY,
-          limitY
-        );
+        posY.target = clamp(posY.value - speedY * coast, -limitY, limitY);
       }
 
       if (instant || reduceMotion) {
@@ -1273,46 +1249,79 @@ const PaperCrumple = ({
       keyboard = false;
 
       publish(
-        opts.releaseBehavior === 'stay' && amount.target > 0.001
-          ? 'crumpled'
+        opts.releaseBehavior === "stay" && amount.target > 0.001
+          ? "crumpled"
           : memory.target > 0.001
-            ? 'creased'
-            : 'flat'
+            ? "creased"
+            : "flat",
       );
 
       wake();
     }
 
     function reset() {
-      finish(true);
+      if (tapReleaseTimer !== null) {
+        clearTimeout(tapReleaseTimer);
+        tapReleaseTimer = null;
+      }
+
+      if (held) finish(true);
+
+      if (pointerId !== null) {
+        const captured = pointerId;
+        pointerId = null;
+
+        if (hit.hasPointerCapture(captured)) {
+          hit.releasePointerCapture(captured);
+        }
+      }
+
+      hit.dataset.pointer = "false";
+      hit.dataset.pressing = "false";
 
       for (const s of springs) {
         s.target = s.value = s.velocity = 0;
       }
 
-      // Reset the paper to its original right-side position.
       posX.target = posX.value = homeX;
       posY.target = posY.value = 0;
 
       peak = 0;
 
-      publish('flat');
+      publish("flat");
       wake();
     }
 
     resetRef.current = reset;
-    cancelRef.current = () => finish(true);
+
+    cancelRef.current = () => {
+      hit.dataset.pressing = "false";
+
+      if (held) {
+        finish(true);
+      } else if (pointerId !== null) {
+        const captured = pointerId;
+        pointerId = null;
+
+        if (hit.hasPointerCapture(captured)) {
+          hit.releasePointerCapture(captured);
+        }
+      }
+    };
 
     function start() {
+      if (held) return;
+
       held = true;
 
       peak = amount.value;
       amount.target = clamp(finite(options.current.crumpleAmount, 0.85), 0, 1);
 
-      hit.setAttribute('aria-pressed', 'true');
-      hit.dataset.held = 'true';
+      hit.setAttribute("aria-pressed", "true");
+      hit.dataset.held = "true";
+      hit.dataset.pressing = "false";
 
-      publish('holding');
+      publish("holding");
       wake();
     }
 
@@ -1321,65 +1330,86 @@ const PaperCrumple = ({
         !ready ||
         options.current.disabled ||
         held ||
-        event.button !== 0 ||
+        pointerId !== null ||
+        (event.pointerType === "mouse" && event.button !== 0) ||
         !event.isPrimary
       ) {
         return;
       }
+
+      if (tapReleaseTimer !== null) {
+        clearTimeout(tapReleaseTimer);
+        tapReleaseTimer = null;
+      }
+
+      event.preventDefault();
 
       const rect = root.getBoundingClientRect();
 
       pointerX = lastX = event.clientX - rect.left;
       pointerY = lastY = event.clientY - rect.top;
 
-      setPointer(pointerX, pointerY);
+      pointerDownAt = performance.now();
 
+      setPointer(pointerX, pointerY);
       sheet.updateMatrixWorld(true);
 
-      const intersection = raycaster.intersectObjects([front, back], false)[0];
+      const intersection = raycaster.intersectObjects(
+        [front, back],
+        false,
+      )[0];
 
-      if (!intersection?.face) return;
-
-      event.preventDefault();
-
-      hit.dataset.pointer = 'true';
       hit.focus({ preventScroll: true });
+      hit.dataset.pointer = "true";
 
-      const { face } = intersection;
+      if (intersection?.face) {
+        const { face } = intersection;
 
-      gripIndices = [face.a, face.b, face.c];
+        gripIndices = [face.a, face.b, face.c];
 
-      const attribute = geometry.attributes.position;
+        const attribute = geometry.attributes.position;
 
-      a.fromBufferAttribute(attribute, face.a);
-      b.fromBufferAttribute(attribute, face.b);
-      c.fromBufferAttribute(attribute, face.c);
+        a.fromBufferAttribute(attribute, face.a);
+        b.fromBufferAttribute(attribute, face.b);
+        c.fromBufferAttribute(attribute, face.c);
 
-      THREE.Triangle.getBarycoord(
-        sheet.worldToLocal(intersection.point.clone()),
-        a,
-        b,
-        c,
-        weights
-      );
+        THREE.Triangle.getBarycoord(
+          sheet.worldToLocal(intersection.point.clone()),
+          a,
+          b,
+          c,
+          weights,
+        );
+      } else {
+        const centerIndex = Math.floor(count / 2);
+
+        gripIndices = [centerIndex, centerIndex, centerIndex];
+        weights.set(1, 0, 0);
+      }
 
       keyboard = false;
       pointerId = event.pointerId;
 
       speedX = 0;
       speedY = 0;
+      lastMove = pointerDownAt;
 
-      lastMove = performance.now();
-
-      hit.setPointerCapture(event.pointerId);
+      try {
+        hit.setPointerCapture(event.pointerId);
+      } catch {
+        pointerId = null;
+        hit.dataset.pointer = "false";
+        return;
+      }
 
       start();
     }
 
     function pointerMove(event) {
-      if (!held || event.pointerId !== pointerId || !options.current.draggable) {
-        return;
-      }
+      if (event.pointerId !== pointerId) return;
+      if (!held || !options.current.draggable) return;
+
+      event.preventDefault();
 
       const rect = root.getBoundingClientRect();
       const now = performance.now();
@@ -1402,7 +1432,7 @@ const PaperCrumple = ({
       const maxTilt = reduceMotion
         ? 0
         : THREE.MathUtils.degToRad(
-            clamp(finite(options.current.dragRotation, 10), 0, 60)
+            clamp(finite(options.current.dragRotation, 10), 0, 60),
           );
 
       tiltX.target = clamp(speedY / 1800, -1, 1) * maxTilt;
@@ -1412,38 +1442,81 @@ const PaperCrumple = ({
     }
 
     function pointerUp(event) {
-      if (event.pointerId === pointerId) {
+      if (event.pointerId !== pointerId) return;
+
+      const elapsed = performance.now() - pointerDownAt;
+
+      pointerId = null;
+      hit.dataset.pointer = "false";
+
+      if (!held) return;
+
+      if (elapsed < 180) {
+        tapReleaseTimer = window.setTimeout(() => {
+          tapReleaseTimer = null;
+
+          if (held) {
+            finish();
+          }
+        }, Math.max(0, 420 - elapsed));
+      } else {
         finish();
       }
     }
 
     function pointerCancel(event) {
-      if (event.pointerId === pointerId) {
+      if (event.pointerId !== pointerId) return;
+
+      pointerId = null;
+      hit.dataset.pointer = "false";
+
+      if (tapReleaseTimer !== null) {
+        clearTimeout(tapReleaseTimer);
+        tapReleaseTimer = null;
+      }
+
+      if (held) {
         finish(true);
       }
     }
 
     function cancel() {
-      finish(true);
+      if (tapReleaseTimer !== null) {
+        clearTimeout(tapReleaseTimer);
+        tapReleaseTimer = null;
+      }
+
+      hit.dataset.pressing = "false";
+
+      if (held) {
+        finish(true);
+      } else if (pointerId !== null) {
+        const captured = pointerId;
+        pointerId = null;
+
+        if (hit.hasPointerCapture(captured)) {
+          hit.releasePointerCapture(captured);
+        }
+      }
     }
 
     function blur() {
-      hit.dataset.pointer = 'false';
+      hit.dataset.pointer = "false";
       cancel();
     }
 
     function keyDown(event) {
       if (options.current.disabled || !ready) return;
 
-      hit.dataset.pointer = 'false';
+      hit.dataset.pointer = "false";
 
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         event.preventDefault();
         reset();
         return;
       }
 
-      if (event.key === ' ' || event.key === 'Enter') {
+      if (event.key === " " || event.key === "Enter") {
         event.preventDefault();
 
         if (event.repeat || held) return;
@@ -1459,7 +1532,7 @@ const PaperCrumple = ({
         held &&
         keyboard &&
         options.current.draggable &&
-        ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)
+        ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)
       ) {
         event.preventDefault();
 
@@ -1468,24 +1541,24 @@ const PaperCrumple = ({
 
         posX.target = clamp(
           posX.target +
-            (event.key === 'ArrowRight'
+            (event.key === "ArrowRight"
               ? step
-              : event.key === 'ArrowLeft'
+              : event.key === "ArrowLeft"
                 ? -step
                 : 0),
           -Math.min(limit, viewportWidth / 3),
-          Math.min(limit, viewportWidth / 3)
+          Math.min(limit, viewportWidth / 3),
         );
 
         posY.target = clamp(
           posY.target +
-            (event.key === 'ArrowUp'
+            (event.key === "ArrowUp"
               ? step
-              : event.key === 'ArrowDown'
+              : event.key === "ArrowDown"
                 ? -step
                 : 0),
           -Math.min(limit, viewportHeight / 3),
-          Math.min(limit, viewportHeight / 3)
+          Math.min(limit, viewportHeight / 3),
         );
 
         wake();
@@ -1493,7 +1566,7 @@ const PaperCrumple = ({
     }
 
     function keyUp(event) {
-      if (keyboard && (event.key === ' ' || event.key === 'Enter')) {
+      if (keyboard && (event.key === " " || event.key === "Enter")) {
         event.preventDefault();
         finish();
       }
@@ -1529,43 +1602,41 @@ const PaperCrumple = ({
 
       hit.disabled = true;
 
-      setStatus('error');
+      setStatus("error");
 
-      options.current.onError?.(
-        new Error('The WebGL context was lost.')
-      );
+      options.current.onError?.(new Error("The WebGL context was lost."));
     }
 
     function restoreContext() {
       contextLost = false;
 
       if (ready) {
-        setStatus('ready');
+        setStatus("ready");
         hit.disabled = options.current.disabled;
         wake();
       }
     }
 
-    hit.addEventListener('pointerdown', pointerDown);
-    hit.addEventListener('pointermove', pointerMove);
-    hit.addEventListener('pointerup', pointerUp);
-    hit.addEventListener('pointercancel', pointerCancel);
-    hit.addEventListener('lostpointercapture', pointerUp);
-    hit.addEventListener('keydown', keyDown);
-    hit.addEventListener('keyup', keyUp);
-    hit.addEventListener('blur', blur);
+    hit.addEventListener("pointerdown", pointerDown);
+    hit.addEventListener("pointermove", pointerMove);
+    hit.addEventListener("pointerup", pointerUp);
+    hit.addEventListener("pointercancel", pointerCancel);
+    hit.addEventListener("lostpointercapture", pointerUp);
+    hit.addEventListener("keydown", keyDown);
+    hit.addEventListener("keyup", keyUp);
+    hit.addEventListener("blur", blur);
 
-    window.addEventListener('blur', cancel);
-    document.addEventListener('visibilitychange', visibility);
-    media.addEventListener('change', motionChange);
+    window.addEventListener("blur", cancel);
+    document.addEventListener("visibilitychange", visibility);
+    media.addEventListener("change", motionChange);
 
-    canvas.addEventListener('webglcontextlost', loseContext);
-    canvas.addEventListener('webglcontextrestored', restoreContext);
+    canvas.addEventListener("webglcontextlost", loseContext);
+    canvas.addEventListener("webglcontextrestored", restoreContext);
 
     const observer = new ResizeObserver(resize);
     observer.observe(root);
 
-    const intersectionObserver = new IntersectionObserver(entries => {
+    const intersectionObserver = new IntersectionObserver((entries) => {
       inView = entries[0].isIntersecting;
       lastTime = 0;
 
@@ -1583,13 +1654,13 @@ const PaperCrumple = ({
 
     const loader = new THREE.TextureLoader();
 
-    loader.setCrossOrigin('anonymous');
+    loader.setCrossOrigin("anonymous");
 
     function load(url) {
       return new Promise((resolve, reject) => {
         loader.load(
           url,
-          texture => {
+          (texture) => {
             if (disposed) {
               texture.dispose();
               resolve(texture);
@@ -1601,7 +1672,7 @@ const PaperCrumple = ({
             texture.colorSpace = THREE.SRGBColorSpace;
             texture.anisotropy = Math.min(
               8,
-              renderer.capabilities.getMaxAnisotropy()
+              renderer.capabilities.getMaxAnisotropy(),
             );
 
             const image = texture.image;
@@ -1611,7 +1682,7 @@ const PaperCrumple = ({
             let rx = 1;
             let ry = 1;
 
-            if (imageFit === 'cover') {
+            if (imageFit === "cover") {
               if (imageAspect > targetAspect) {
                 rx = targetAspect / imageAspect;
               } else {
@@ -1631,20 +1702,18 @@ const PaperCrumple = ({
             resolve(texture);
           },
           undefined,
-          () => reject(
-            new Error(
-              `Unable to load paper image: ${url}. Remote images must allow CORS.`
-            )
-          )
+          () =>
+            reject(
+              new Error(
+                `Unable to load paper image: ${url}. Remote images must allow CORS.`,
+              ),
+            ),
         );
       });
     }
 
     if (src) {
-      Promise.all([
-        load(src),
-        backSrc ? load(backSrc) : Promise.resolve(null)
-      ])
+      Promise.all([load(src), backSrc ? load(backSrc) : Promise.resolve(null)])
         .then(([frontTexture, backTexture]) => {
           if (disposed) return;
 
@@ -1663,28 +1732,33 @@ const PaperCrumple = ({
 
           ready = true;
 
-          setStatus('ready');
+          setStatus("ready");
 
           hit.disabled = options.current.disabled;
 
           wake();
         })
-        .catch(error => {
+        .catch((error) => {
           if (disposed) return;
 
-          setStatus('error');
+          setStatus("error");
           options.current.onError?.(error);
         });
     } else {
-      setStatus('error');
+      setStatus("error");
 
       options.current.onError?.(
-        new Error('PaperCrumple requires an image src.')
+        new Error("PaperCrumple requires an image src."),
       );
     }
 
     return () => {
       disposed = true;
+
+      if (tapReleaseTimer !== null) {
+        clearTimeout(tapReleaseTimer);
+        tapReleaseTimer = null;
+      }
 
       cancelAnimationFrame(frame);
 
@@ -1698,21 +1772,21 @@ const PaperCrumple = ({
       observer.disconnect();
       intersectionObserver.disconnect();
 
-      hit.removeEventListener('pointerdown', pointerDown);
-      hit.removeEventListener('pointermove', pointerMove);
-      hit.removeEventListener('pointerup', pointerUp);
-      hit.removeEventListener('pointercancel', pointerCancel);
-      hit.removeEventListener('lostpointercapture', pointerUp);
-      hit.removeEventListener('keydown', keyDown);
-      hit.removeEventListener('keyup', keyUp);
-      hit.removeEventListener('blur', blur);
+      hit.removeEventListener("pointerdown", pointerDown);
+      hit.removeEventListener("pointermove", pointerMove);
+      hit.removeEventListener("pointerup", pointerUp);
+      hit.removeEventListener("pointercancel", pointerCancel);
+      hit.removeEventListener("lostpointercapture", pointerUp);
+      hit.removeEventListener("keydown", keyDown);
+      hit.removeEventListener("keyup", keyUp);
+      hit.removeEventListener("blur", blur);
 
-      window.removeEventListener('blur', cancel);
-      document.removeEventListener('visibilitychange', visibility);
-      media.removeEventListener('change', motionChange);
+      window.removeEventListener("blur", cancel);
+      document.removeEventListener("visibilitychange", visibility);
+      media.removeEventListener("change", motionChange);
 
-      canvas.removeEventListener('webglcontextlost', loseContext);
-      canvas.removeEventListener('webglcontextrestored', restoreContext);
+      canvas.removeEventListener("webglcontextlost", loseContext);
+      canvas.removeEventListener("webglcontextrestored", restoreContext);
 
       geometry.dispose();
       floorGeometry.dispose();
@@ -1724,7 +1798,7 @@ const PaperCrumple = ({
 
       grain.dispose();
 
-      textures.forEach(texture => texture.dispose());
+      textures.forEach((texture) => texture.dispose());
 
       light.shadow.dispose();
 
@@ -1748,7 +1822,7 @@ const PaperCrumple = ({
     shadowOpacity,
     rotation,
     seed,
-    detail
+    detail,
   ]);
 
   useEffect(() => {
@@ -1765,7 +1839,7 @@ const PaperCrumple = ({
 
   const shadowFilter = shadow
     ? `drop-shadow(0 2px 2px rgb(0 0 0 / ${shadowAlpha * 0.75})) drop-shadow(0 10px 12px rgb(0 0 0 / ${shadowAlpha}))`
-    : 'none';
+    : "none";
 
   return (
     <div
@@ -1779,12 +1853,12 @@ const PaperCrumple = ({
         className="paper-crumple-canvas"
         aria-hidden="true"
         style={{
-          visibility: status === 'ready' ? 'visible' : 'hidden',
-          filter: shadowFilter
+          visibility: status === "ready" ? "visible" : "hidden",
+          filter: shadowFilter,
         }}
       />
 
-      {status !== 'ready' && (
+      {status !== "ready" && (
         <img
           className="paper-crumple-fallback"
           src={src || undefined}
@@ -1793,7 +1867,7 @@ const PaperCrumple = ({
           style={{
             objectFit: imageFit,
             transform: `translate(-50%, -50%) rotate(${rotation}deg)`,
-            filter: shadowFilter
+            filter: shadowFilter,
           }}
         />
       )}
@@ -1802,20 +1876,20 @@ const PaperCrumple = ({
         ref={hitRef}
         type="button"
         className="paper-crumple-hit"
-        disabled={disabled || status !== 'ready'}
-        aria-label={`${alt}. Hold to crumple and drag. Keyboard: hold Space or Enter, arrow keys to move, Escape to reset.`}
+        disabled={disabled || status !== "ready"}
+        aria-label={`${alt}. Touch and drag to crumple. Keyboard: hold Space or Enter, arrow keys to move, Escape to reset.`}
         aria-pressed="false"
         style={{
-          visibility: status === 'ready' ? 'visible' : 'hidden'
+          visibility: status === "ready" ? "visible" : "hidden",
         }}
       />
 
       <span className="paper-crumple-sr" role="status">
-        {status === 'loading'
-          ? 'Loading interactive paper.'
-          : status === 'error'
-            ? 'Interactive paper unavailable. Showing the original image.'
-            : ''}
+        {status === "loading"
+          ? "Loading interactive paper."
+          : status === "error"
+            ? "Interactive paper unavailable. Showing the original image."
+            : ""}
       </span>
     </div>
   );

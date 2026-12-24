@@ -1,34 +1,22 @@
-import { useEffect, useState } from "react";
-import LiquidChrome from "./LiquidChrome";
-import "./GlobalBackground.css";
+import LiquidChrome from './LiquidChrome';
+import { useRendering } from '../../context/RenderingProvider';
+import './GlobalBackground.css';
 
 function GlobalBackground() {
-  const [supportsWebGL, setSupportsWebGL] = useState(null);
+  const { capabilities } = useRendering();
 
-  useEffect(() => {
-    let canvas;
+  const supportsWebGL2 = Boolean(
+    capabilities?.available &&
+    capabilities?.webgl?.webgl2
+  );
 
-    try {
-      canvas = document.createElement("canvas");
-      const gl = canvas.getContext("webgl2");
-
-      setSupportsWebGL(Boolean(gl));
-
-      if (gl) {
-        const loseContext = gl.getExtension("WEBGL_lose_context");
-        loseContext?.loseContext();
-      }
-    } catch {
-      setSupportsWebGL(false);
-    }
-  }, []);
-
-  if (supportsWebGL === null) {
-    return <div className="global-background global-background--mobile" />;
-  }
-
-  if (!supportsWebGL) {
-    return <div className="global-background global-background--mobile" />;
+  if (!supportsWebGL2) {
+    return (
+      <div
+        className="global-background global-background--mobile"
+        aria-hidden="true"
+      />
+    );
   }
 
   return (
@@ -50,6 +38,9 @@ function GlobalBackground() {
         tilt={1}
         intro
         lightMode={false}
+        maxDevicePixelRatio={3}
+        pixelBudget={4.8e6}
+        simulationScale={1}
       />
     </div>
   );

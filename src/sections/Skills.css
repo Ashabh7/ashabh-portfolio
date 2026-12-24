@@ -45,7 +45,7 @@
    REFLECTIVE CARD
 ================================= */
 
-.skill-reflective-card {
+.skill-spotlight-card {
   flex: 0 0 290px;
   width: 290px;
   height: 360px;
@@ -176,13 +176,13 @@
     gap: 16px;
   }
 
-  .skill-reflective-card {
+  .skill-spotlight-card {
     flex-basis: 270px;
     width: 270px;
     height: 340px;
   }
 
-  .skill-reflective-card {
+  .skill-spotlight-card {
     --rc-width: 270px;
     --rc-height: 340px;
   }

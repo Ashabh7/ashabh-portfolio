@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { Code2, Layers3, Database, Wrench } from "lucide-react";
 
-import ReflectiveCard from "../components/animations/ReflectiveCard";
+import SpotlightCard from "../components/animations/SpotlightCard";
 import "./Skills.css";
 
 const skills = [
@@ -53,6 +53,21 @@ const skills = [
   },
 ];
 
+const spotlightSettings = {
+  theme: "dark",
+  spotlightColor: "#e8ebf1",
+  intensity: 0.18,
+  spotlightSize: 240,
+  softness: 0.7,
+  shape: "circle",
+  borderGlow: 0.6,
+  proximity: 80,
+  smoothing: 0.3,
+  grain: 0,
+  ambient: false,
+  flare: true,
+};
+
 function TechItem({ name, logo, initials }) {
   return (
     <div className="skill-tech">
@@ -83,22 +98,9 @@ function SkillCard({ skill }) {
   const { title, description, icon: Icon, technologies } = skill;
 
   return (
-    <ReflectiveCard
-      name={title}
-      role={description}
-      theme="dark"
-      tint="#e8ebf1"
-      metalness={1}
-      roughness={0.3}
-      shine={1}
-      glare={0.5}
-      warp={0.6}
-      enableTilt
-      tiltStrength={10}
-      width={290}
-      height={360}
-      radius={20}
-      className="skill-reflective-card"
+    <SpotlightCard
+      className="skill-spotlight-card"
+      {...spotlightSettings}
       style={{
         width: "290px",
         height: "360px",
@@ -122,7 +124,7 @@ function SkillCard({ skill }) {
           ))}
         </div>
       </div>
-    </ReflectiveCard>
+    </SpotlightCard>
   );
 }
 
@@ -162,7 +164,6 @@ function Skills() {
     trackRef.current.style.transform = `translate3d(${positionRef.current}px, 0, 0)`;
   }, [normalizePosition]);
 
-  // Measure the width of one complete group.
   useEffect(() => {
     const group = firstGroupRef.current;
     const track = trackRef.current;
@@ -187,7 +188,6 @@ function Skills() {
     return () => observer.disconnect();
   }, [normalizePosition, updatePosition]);
 
-  // Continuous automatic movement.
   useEffect(() => {
     let previousTime = 0;
 
@@ -214,7 +214,6 @@ function Skills() {
     };
   }, [updatePosition]);
 
-  // Mouse and touch dragging.
   const handlePointerDown = (event) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
 

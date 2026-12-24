@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useRendering } from '../../context/RenderingProvider';
 import './LiquidChrome.css';
 
-const PIXEL_BUDGET = 2.4e6;
+const PIXEL_BUDGET = 4.8e6;
 const SIM_CELL = 4;
 const SIM_STEP = 1 / 120;
 
@@ -37,12 +38,15 @@ void main() {
     texture(uState, uv - vec2(0.0, texel.y)).rg +
     texture(uState, uv + vec2(0.0, texel.y)).rg -
     4.0 * state;
+
   float next = state.r + (state.r - state.g) * 0.982 + 0.3 * around.r + 0.08 * (around.r - around.g);
   next *= 0.998;
+
   if (uImpulse.x != 0.0) {
     float d = segment(gl_FragCoord.xy, uStroke.xy, uStroke.zw) / uImpulse.y;
     next += uImpulse.x * exp(-d * d);
   }
+
   fragColor = vec4(next, state.r, 0.0, 1.0);
 }`;
 
@@ -81,6 +85,10 @@ uniform float uLight;
 uniform sampler2D uSlope;
 uniform vec2 uSlopeSize;
 uniform float uRipple;
+uniform vec2 uTouch;
+uniform float uTouchTime;
+uniform float uTouchStart;
+uniform float uTouchStrength;
 out vec4 fragColor;
 
 vec2 slopeAt(vec2 uv) {
@@ -124,6 +132,7 @@ vec3 studio(vec3 r, float blur) {
   float side = lamp(p, vec2(0.48, 0.12), vec2(0.06, 0.3), soft);
   float ground = lamp(p, vec2(-0.1, -0.55), vec2(0.45, 0.06), soft);
   float rise = smoothstep(-1.0, 1.0, dir.y);
+
   if (uLight > 0.5) {
     float edge = 0.008 + blur * 0.8;
     float lobe = smoothstep(0.15, 0.85, 0.5 + 0.5 * sin(atan(dir.y, dir.x) * 2.0 + 0.9));
@@ -134,6 +143,7 @@ vec3 studio(vec3 r, float blur) {
     tone += 2.4 * exp(-pow((radius - 1.4) / width, 2.0)) * min(1.0, 0.06 / width) * (0.6 + 0.4 * rise);
     return vec3(tone) * (1.0 - 0.5 * side) * (1.0 - 0.3 * ground) + 0.8 * key;
   }
+
   float width = 0.015 + soft * 2.0;
   float rim = exp(-abs(radius - 1.0) / width) * 0.031 / width * (0.8 + smoothstep(-0.5, 0.8, p.y));
   float band = 1.0 - 0.95 * smoothstep(1.04 - soft, 1.12 + soft, radius);
@@ -166,6 +176,7 @@ void main() {
   vec2 rowX = vec2(1.0, 0.0);
   vec2 rowY = vec2(0.0, 1.0);
   float amplitude = uAmplitude * uPresence;
+
   for (float i = 1.0; i < 9.0; i++) {
     if (i > uDetail) break;
     float a = amplitude / i;
@@ -177,6 +188,7 @@ void main() {
     p.y += a * cos(argY);
     rowY -= a * sin(argY) * i * uFrequency.y * soften * rowX;
   }
+
   float phase = uTime - p.x - p.y;
   vec2 field = -(rowX + rowY);
   float density = max(length(field), 1e-3);
@@ -188,18 +200,38 @@ void main() {
   float bevel = (1.0 - th * th) / tanh(k);
   float fade = smoothstep(3.0, 9.0, 3.14159 * uUnit / density);
   float weight = uDepth * uPresence * fade;
+
   vec2 slope = k * cs * bevel * weight * across + slopeAt(frag / uResolution) * uRipple;
+
+  float touchAge = max(0.0, uTouchTime - uTouchStart);
+  float touchActive = step(0.0, uTouchStrength) * (1.0 - step(2.0, touchAge));
+  float touchEnvelope = exp(-touchAge * 2.2) * touchActive;
+  vec2 touchDelta = (frag / uResolution - uTouch) * (uResolution / uUnit);
+  float touchDistance = length(touchDelta);
+  float ringRadius = 0.08 + touchAge * 0.85;
+  float ringDelta = touchDistance - ringRadius;
+  float ringWave = sin(ringDelta * 24.0) * exp(-abs(ringDelta) * 4.5);
+  float touchPulse = ringWave * touchEnvelope * uTouchStrength;
+  vec2 touchDirection = touchDelta / max(touchDistance, 0.001);
+  slope += touchDirection * touchPulse * 0.9;
+
+  float centerPulse = exp(-touchDistance * 8.0) * exp(-touchAge * 5.0) * touchActive;
+  slope += touchDirection * centerPulse * uTouchStrength * 0.25;
+
   vec2 sweep = -k * bevel * (sn + 2.0 * k * cs * cs * th) * weight * density * 2.0 / uUnit * across;
   vec2 stepX = dFdx(slope);
   vec2 stepY = dFdy(slope);
   vec2 crease = dot(stepX, stepX) > dot(stepY, stepY) ? stepX : stepY;
+
   if (dot(crease, crease) > dot(sweep, sweep)) sweep = crease;
+
   float bend = length(sweep);
   float alpha = smoothstep(0.0, 0.1, length(slope));
   vec3 f0 = mix(vec3(1.0), uTint, smoothstep(0.05, 0.6, length(slope))) * 0.92;
   vec3 v = normalize(vec3(uv * 0.08, -1.0));
   float blur = uRoughness * 0.35;
   vec3 light;
+
   if (bend < 0.01) {
     light = shade(slope, v, blur + bend * 0.5, f0);
   } else {
@@ -209,6 +241,7 @@ void main() {
     }
     light *= 0.25;
   }
+
   vec3 color = pow(aces(light * uExposure), vec3(1.0 / 2.2));
   float grain = fract(52.9829189 * fract(dot(frag, vec2(0.06711056, 0.00583715))));
   color += (grain - 0.5) / 255.0;
@@ -218,28 +251,44 @@ void main() {
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 const parseColor = value => {
-  if (Array.isArray(value)) return [0, 1, 2].map(index => clamp(Number(value[index]) || 0, 0, 1));
+  if (Array.isArray(value)) {
+    return [0, 1, 2].map(index => clamp(Number(value[index]) || 0, 0, 1));
+  }
+
   const text = String(value || '').trim();
   const hex = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(text);
+
   if (hex) {
-    const full = hex[1].length === 3 ? hex[1].replace(/./g, digit => digit + digit) : hex[1];
+    const full = hex[1].length === 3
+      ? hex[1].replace(/./g, digit => digit + digit)
+      : hex[1];
+
     return [0, 2, 4].map(index => parseInt(full.slice(index, index + 2), 16) / 255);
   }
+
   const rgb = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(text);
-  if (rgb) return [rgb[1], rgb[2], rgb[3]].map(channel => clamp(parseFloat(channel) / 255, 0, 1));
+
+  if (rgb) {
+    return [rgb[1], rgb[2], rgb[3]].map(channel => clamp(parseFloat(channel) / 255, 0, 1));
+  }
+
   return [1, 1, 1];
 };
 
 const compile = (gl, type, source) => {
   const shader = gl.createShader(type);
+
   if (!shader) return null;
+
   gl.shaderSource(shader, source);
   gl.compileShader(shader);
+
   if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    console.error(gl.getShaderInfoLog(shader));
+    console.error('LiquidChrome shader compilation failed:', gl.getShaderInfoLog(shader));
     gl.deleteShader(shader);
     return null;
   }
+
   return shader;
 };
 
@@ -247,27 +296,37 @@ const link = (gl, fragmentSource) => {
   const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
   const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
   const program = vertex && fragment ? gl.createProgram() : null;
+
   if (!vertex || !fragment || !program) {
     if (vertex) gl.deleteShader(vertex);
     if (fragment) gl.deleteShader(fragment);
     return null;
   }
+
   gl.attachShader(program, vertex);
   gl.attachShader(program, fragment);
   gl.linkProgram(program);
+
   gl.deleteShader(vertex);
   gl.deleteShader(fragment);
+
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    console.error(gl.getProgramInfoLog(program));
+    console.error('LiquidChrome program linking failed:', gl.getProgramInfoLog(program));
     gl.deleteProgram(program);
     return null;
   }
+
   const uniforms = {};
   const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
+
   for (let index = 0; index < count; index++) {
     const info = gl.getActiveUniform(program, index);
-    if (info) uniforms[info.name] = gl.getUniformLocation(program, info.name);
+
+    if (info) {
+      uniforms[info.name] = gl.getUniformLocation(program, info.name);
+    }
   }
+
   return { program, uniforms };
 };
 
@@ -289,32 +348,56 @@ const LiquidChrome = ({
   intro = true,
   lightMode = false,
   maxDevicePixelRatio = 2,
+  pixelBudget = PIXEL_BUDGET,
+  simulationScale = 1,
   className = '',
-  style
+  style,
 }) => {
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
   const wakeRef = useRef(null);
+
+  const {
+    reportEffectMetrics,
+    removeEffectMetrics,
+    getEffectProfile,
+  } = useRendering();
+
+  const effectProfile = getEffectProfile('liquid-chrome');
+
   const [generation, setGeneration] = useState(0);
+  const [failed, setFailed] = useState(false);
 
   const settings = {
     tint: parseColor(color).map(channel => Math.pow(channel, 2.2)),
-    speed: Math.max(0, speed),
+    speed: Math.max(0, speed) * effectProfile.animationScale,
     amplitude: clamp(amplitude, 0, 2),
     frequency: [Math.max(0.1, frequencyX), Math.max(0.1, frequencyY)],
-    detail: clamp(Math.round(detail), 1, 8),
+    detail: Math.min(clamp(Math.round(detail), 1, 8), effectProfile.shaderDetail),
     thickness: clamp(thickness, 0.25, 4),
     depth: Math.max(0, depth),
     roughness: clamp(roughness, 0, 1),
     exposure: Math.max(0, exposure),
-    interactive,
+    interactive: Boolean(interactive),
     rippleStrength: Math.max(0, rippleStrength),
     rippleSize: clamp(rippleSize, 0.2, 4),
     tilt: Math.max(0, tilt),
     intro,
     light: lightMode,
-    maxRatio: clamp(maxDevicePixelRatio, 0.5, 3)
+    maxRatio: Math.min(
+      clamp(maxDevicePixelRatio, 0.5, 3),
+      effectProfile.maxDevicePixelRatio,
+    ),
+    pixelBudget: Math.min(
+      clamp(pixelBudget, 300000, 12e6),
+      effectProfile.pixelBudget,
+    ),
+    simulationScale: Math.min(
+      clamp(simulationScale, 0.25, 1),
+      effectProfile.simulationScale,
+    ),
   };
+
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
@@ -325,32 +408,92 @@ const LiquidChrome = ({
   useEffect(() => {
     const container = containerRef.current;
     const canvas = canvasRef.current;
+
     if (!container || !canvas) return;
 
-    const gl = canvas.getContext('webgl2', {
-      alpha: true,
-      premultipliedAlpha: true,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      powerPreference: 'high-performance'
-    });
-    const chrome = gl ? link(gl, CHROME) : null;
-    if (!gl || !chrome) return;
-    const fluid = Boolean(gl.getExtension('EXT_color_buffer_float'));
-    const sim = fluid ? link(gl, SIM) : null;
-    const slope = fluid ? link(gl, SLOPE) : null;
+    let gl = null;
 
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try {
+      gl = canvas.getContext('webgl2', {
+        alpha: true,
+        premultipliedAlpha: true,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      gl = null;
+    }
+
+    if (!gl) {
+      setFailed(true);
+      return;
+    }
+
+    const maxTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    const maxRenderbufferSize = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
+    const maxViewportDims = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+
+    const maxCanvasWidth = Math.max(
+      1,
+      Math.min(maxTextureSize, maxRenderbufferSize, maxViewportDims[0]),
+    );
+
+    const maxCanvasHeight = Math.max(
+      1,
+      Math.min(maxTextureSize, maxRenderbufferSize, maxViewportDims[1]),
+    );
+
+    const chrome = link(gl, CHROME);
+
+    if (!chrome) {
+      setFailed(true);
+      return;
+    }
+
+    const fluidExtension = gl.getExtension('EXT_color_buffer_float');
+    const sim = fluidExtension ? link(gl, SIM) : null;
+    const slope = fluidExtension ? link(gl, SLOPE) : null;
+
+    let fluidEnabled = Boolean(fluidExtension && sim && slope);
+
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
     const vao = gl.createVertexArray();
+
     const grid = { width: 1, height: 1 };
     const targets = [];
+
     let slopeTarget = null;
+    let neutralTexture = null;
     let current = 0;
     let unit = 1;
-    const pointer = { x: 0, y: 0, inside: false, ready: false, nx: 0, ny: 0 };
-    const view = { yaw: 0, pitch: 0, vyaw: 0, vpitch: 0 };
+
+    const pointer = {
+      x: 0,
+      y: 0,
+      inside: false,
+      ready: false,
+      nx: 0,
+      ny: 0,
+    };
+
+    const touch = {
+      x: 0.5,
+      y: 0.5,
+      startedAt: -10,
+      strength: 0,
+    };
+
+    const view = {
+      yaw: 0,
+      pitch: 0,
+      vyaw: 0,
+      vpitch: 0,
+    };
+
     const strokes = [];
+
     let time = Math.random() * 40;
     let presence = settingsRef.current.intro && !reduced && generation === 0 ? 0 : 1;
     let energy = 0;
@@ -361,93 +504,326 @@ const LiquidChrome = ({
     let pageVisible = document.visibilityState !== 'hidden';
     let lost = false;
 
-    const makeTarget = (width, height) => {
+    const performanceData = {
+      frameCount: 0,
+      reportCount: 0,
+      frameIntervals: [],
+      cpuFrameTimes: [],
+      cpuSimulationTimes: [],
+      cpuRenderTimes: [],
+      lastReport: performance.now(),
+    };
+
+    const PERFORMANCE_SAMPLE_DURATION = 2000;
+    const PERFORMANCE_HISTORY_LIMIT = 120;
+
+    const addSample = (array, value) => {
+      array.push(value);
+
+      if (array.length > PERFORMANCE_HISTORY_LIMIT) {
+        array.shift();
+      }
+    };
+
+    const releaseInitialResources = () => {
+      if (gl.isContextLost()) return;
+
+      if (vao) gl.deleteVertexArray(vao);
+      if (chrome) gl.deleteProgram(chrome.program);
+      if (sim) gl.deleteProgram(sim.program);
+      if (slope) gl.deleteProgram(slope.program);
+
+      if (neutralTexture) {
+        gl.deleteTexture(neutralTexture);
+        neutralTexture = null;
+      }
+    };
+
+    if (!vao) {
+      releaseInitialResources();
+      setFailed(true);
+      return;
+    }
+
+    const makeNeutralTexture = () => {
       const texture = gl.createTexture();
+
+      if (!texture) return null;
+
       gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, width, height, 0, gl.RG, gl.HALF_FLOAT, null);
+
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA8,
+        1,
+        1,
+        0,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        new Uint8Array([0, 0, 0, 255]),
+      );
+
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+      gl.bindTexture(gl.TEXTURE_2D, null);
+
+      return texture;
+    };
+
+    const makeTarget = (width, height) => {
+      const texture = gl.createTexture();
+
+      if (!texture) return null;
+
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RG16F,
+        width,
+        height,
+        0,
+        gl.RG,
+        gl.HALF_FLOAT,
+        null,
+      );
+
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
       const framebuffer = gl.createFramebuffer();
+
+      if (!framebuffer) {
+        gl.deleteTexture(texture);
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        return null;
+      }
+
       gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+
+      gl.framebufferTexture2D(
+        gl.FRAMEBUFFER,
+        gl.COLOR_ATTACHMENT0,
+        gl.TEXTURE_2D,
+        texture,
+        0,
+      );
+
+      const complete = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+
+      if (!complete) {
+        gl.deleteTexture(texture);
+        gl.deleteFramebuffer(framebuffer);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        return null;
+      }
+
       gl.clearColor(0, 0, 0, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
+
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+
       return { texture, framebuffer };
     };
 
     const dropTarget = target => {
       if (!target) return;
+
       gl.deleteTexture(target.texture);
       gl.deleteFramebuffer(target.framebuffer);
     };
 
+    const disableFluid = () => {
+      targets.forEach(dropTarget);
+      targets.length = 0;
+
+      dropTarget(slopeTarget);
+      slopeTarget = null;
+
+      fluidEnabled = false;
+      current = 0;
+      accumulator = 0;
+      strokes.length = 0;
+      energy = 0;
+    };
+
+    neutralTexture = makeNeutralTexture();
+
+    if (!neutralTexture) {
+      releaseInitialResources();
+      setFailed(true);
+      return;
+    }
+
     const resize = () => {
+      if (lost || gl.isContextLost()) return;
+
       const s = settingsRef.current;
       const rect = container.getBoundingClientRect();
+
       const cssWidth = Math.max(1, rect.width);
       const cssHeight = Math.max(1, rect.height);
-      const ratio = Math.min(
+
+      const requestedRatio = Math.min(
         window.devicePixelRatio || 1,
         s.maxRatio,
-        Math.sqrt(PIXEL_BUDGET / (cssWidth * cssHeight))
       );
-      const width = Math.max(1, Math.round(cssWidth * ratio));
-      const height = Math.max(1, Math.round(cssHeight * ratio));
+
+      const pixelRatio = Math.min(
+        requestedRatio,
+        Math.sqrt(s.pixelBudget / (cssWidth * cssHeight)),
+        maxCanvasWidth / cssWidth,
+        maxCanvasHeight / cssHeight,
+      );
+
+      let width = Math.max(
+        1,
+        Math.min(maxCanvasWidth, Math.round(cssWidth * pixelRatio)),
+      );
+
+      let height = Math.max(
+        1,
+        Math.min(maxCanvasHeight, Math.round(cssHeight * pixelRatio)),
+      );
+
+      if (width * height > s.pixelBudget) {
+        const correction = Math.sqrt(s.pixelBudget / (width * height));
+        width = Math.max(1, Math.floor(width * correction));
+        height = Math.max(1, Math.floor(height * correction));
+      }
+
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
         canvas.height = height;
       }
+
       unit = Math.min(width, height);
-      if (!fluid || !sim || !slope) return;
-      const gridWidth = clamp(Math.round(cssWidth / SIM_CELL), 16, 512);
-      const gridHeight = clamp(Math.round(cssHeight / SIM_CELL), 16, 512);
-      if (gridWidth === grid.width && gridHeight === grid.height && targets.length) return;
+
+      if (!fluidEnabled) return;
+
+      const simulationCell = SIM_CELL / s.simulationScale;
+      const maxGridSize = Math.max(1, Math.min(512, maxTextureSize));
+
+      const gridWidth = clamp(
+        Math.round(cssWidth / simulationCell),
+        1,
+        maxGridSize,
+      );
+
+      const gridHeight = clamp(
+        Math.round(cssHeight / simulationCell),
+        1,
+        maxGridSize,
+      );
+
+      if (
+        gridWidth === grid.width &&
+        gridHeight === grid.height &&
+        targets.length === 2 &&
+        slopeTarget
+      ) {
+        return;
+      }
+
       targets.forEach(dropTarget);
       targets.length = 0;
+
       dropTarget(slopeTarget);
-      Object.assign(grid, { width: gridWidth, height: gridHeight });
-      targets.push(makeTarget(gridWidth, gridHeight), makeTarget(gridWidth, gridHeight));
-      slopeTarget = makeTarget(gridWidth, gridHeight);
+      slopeTarget = null;
+
+      Object.assign(grid, {
+        width: gridWidth,
+        height: gridHeight,
+      });
+
+      const first = makeTarget(gridWidth, gridHeight);
+      const second = makeTarget(gridWidth, gridHeight);
+      const slopeResult = makeTarget(gridWidth, gridHeight);
+
+      if (!first || !second || !slopeResult) {
+        dropTarget(first);
+        dropTarget(second);
+        dropTarget(slopeResult);
+        disableFluid();
+        return;
+      }
+
+      targets.push(first, second);
+      slopeTarget = slopeResult;
+      current = 0;
     };
 
     const simulate = steps => {
-      if (!sim || !slope || !slopeTarget) return;
+      if (!fluidEnabled || !sim || !slope || !slopeTarget) return;
+
       gl.useProgram(sim.program);
       gl.viewport(0, 0, grid.width, grid.height);
       gl.uniform2f(sim.uniforms.uSize, grid.width, grid.height);
+
       gl.activeTexture(gl.TEXTURE0);
       gl.uniform1i(sim.uniforms.uState, 0);
+
       for (let step = 0; step < steps; step++) {
         const stroke = step === 0 ? strokes.shift() : null;
+
         if (stroke) {
-          gl.uniform4f(sim.uniforms.uStroke, stroke.ax, stroke.ay, stroke.bx, stroke.by);
-          gl.uniform2f(sim.uniforms.uImpulse, stroke.strength, stroke.radius);
+          gl.uniform4f(
+            sim.uniforms.uStroke,
+            stroke.ax,
+            stroke.ay,
+            stroke.bx,
+            stroke.by,
+          );
+
+          gl.uniform2f(
+            sim.uniforms.uImpulse,
+            stroke.strength,
+            stroke.radius,
+          );
         } else {
           gl.uniform2f(sim.uniforms.uImpulse, 0, 1);
         }
+
         const source = targets[current];
         const destination = targets[1 - current];
+
         gl.bindTexture(gl.TEXTURE_2D, source.texture);
         gl.bindFramebuffer(gl.FRAMEBUFFER, destination.framebuffer);
+
         gl.drawArrays(gl.TRIANGLES, 0, 3);
+
         current = 1 - current;
       }
+
       gl.useProgram(slope.program);
       gl.uniform2f(slope.uniforms.uSize, grid.width, grid.height);
       gl.uniform1i(slope.uniforms.uState, 0);
+
       gl.bindTexture(gl.TEXTURE_2D, targets[current].texture);
       gl.bindFramebuffer(gl.FRAMEBUFFER, slopeTarget.framebuffer);
+
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
     const render = s => {
+      if (lost || gl.isContextLost()) return;
+
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
+
       const u = chrome.uniforms;
+
       gl.useProgram(chrome.program);
+
       gl.uniform2f(u.uResolution, canvas.width, canvas.height);
       gl.uniform1f(u.uUnit, unit);
       gl.uniform1f(u.uTime, time);
@@ -462,59 +838,236 @@ const LiquidChrome = ({
       gl.uniform1f(u.uRoughness, s.roughness);
       gl.uniform1f(u.uExposure, s.exposure);
       gl.uniform1f(u.uLight, s.light ? 1 : 0);
+
+      const now = performance.now() / 1000;
+
+      gl.uniform2f(u.uTouch, touch.x, touch.y);
+      gl.uniform1f(u.uTouchTime, now);
+      gl.uniform1f(u.uTouchStart, touch.startedAt);
+      gl.uniform1f(u.uTouchStrength, touch.strength * s.rippleStrength);
+
       gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, slopeTarget ? slopeTarget.texture : null);
+
+      gl.bindTexture(
+        gl.TEXTURE_2D,
+        slopeTarget ? slopeTarget.texture : neutralTexture,
+      );
+
       gl.uniform1i(u.uSlope, 0);
-      gl.uniform2f(u.uSlopeSize, grid.width, grid.height);
-      gl.uniform1f(u.uRipple, slopeTarget ? s.rippleStrength * 2.2 : 0);
+
+      gl.uniform2f(
+        u.uSlopeSize,
+        slopeTarget ? grid.width : 1,
+        slopeTarget ? grid.height : 1,
+      );
+
+      gl.uniform1f(
+        u.uRipple,
+        slopeTarget ? s.rippleStrength * 2.2 : 0,
+      );
+
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
     const frame = now => {
       raf = 0;
-      if (lost) return;
+
+      if (lost || gl.isContextLost()) return;
+
       const s = settingsRef.current;
+      const frameStart = performance.now();
+
+      if (last > 0) {
+        const frameInterval = now - last;
+
+        if (frameInterval > 0 && frameInterval < 1000) {
+          addSample(performanceData.frameIntervals, frameInterval);
+        }
+      }
+
       const dt = clamp((now - last) / 1000 || 0, 0, 0.05);
-      last = Math.max(last, now);
+
+      last = now;
+
       time += dt * s.speed * (reduced ? 0.25 : 1);
       presence = Math.min(1, presence + dt / 1.8);
 
       const hovering = s.interactive && pointer.inside;
       const reach = reduced ? 0 : s.tilt;
-      const targetYaw = (hovering ? pointer.nx * 0.35 : 0.22 * Math.sin(time * 1.3)) * reach;
-      const targetPitch = (hovering ? -pointer.ny * 0.28 : 0.16 * Math.sin(time * 0.9 + 1.7)) * reach;
+
+      const targetYaw = (
+        hovering ? pointer.nx * 0.35 : 0.22 * Math.sin(time * 1.3)
+      ) * reach;
+
+      const targetPitch = (
+        hovering ? -pointer.ny * 0.28 : 0.16 * Math.sin(time * 0.9 + 1.7)
+      ) * reach;
+
       const stiffness = 36;
       const damping = 2 * Math.sqrt(stiffness) * 0.95;
-      view.vyaw += ((targetYaw - view.yaw) * stiffness - view.vyaw * damping) * dt;
-      view.vpitch += ((targetPitch - view.pitch) * stiffness - view.vpitch * damping) * dt;
+
+      view.vyaw += (
+        (targetYaw - view.yaw) * stiffness -
+        view.vyaw * damping
+      ) * dt;
+
+      view.vpitch += (
+        (targetPitch - view.pitch) * stiffness -
+        view.vpitch * damping
+      ) * dt;
+
       view.yaw += view.vyaw * dt;
       view.pitch += view.vpitch * dt;
 
       gl.bindVertexArray(vao);
+
       if (slopeTarget) {
         accumulator += dt;
-        const steps = Math.min(4, Math.floor(accumulator / SIM_STEP));
+
+        const steps = Math.min(
+          4,
+          Math.floor(accumulator / SIM_STEP),
+        );
+
         accumulator -= steps * SIM_STEP;
+
         if (steps > 0) {
+          const simulationStart = performance.now();
+
           simulate(steps);
+
+          addSample(
+            performanceData.cpuSimulationTimes,
+            performance.now() - simulationStart,
+          );
+
           energy = Math.max(0, energy * Math.pow(0.982, steps));
         }
       }
+
+      const renderStart = performance.now();
+
       render(s);
+
+      addSample(
+        performanceData.cpuRenderTimes,
+        performance.now() - renderStart,
+      );
+
+      performanceData.frameCount += 1;
+
+      const frameEnd = performance.now();
+
+      addSample(
+        performanceData.cpuFrameTimes,
+        frameEnd - frameStart,
+      );
+
+      const elapsed = frameEnd - performanceData.lastReport;
+
+      if (elapsed >= PERFORMANCE_SAMPLE_DURATION) {
+        const average = values =>
+          values.length
+            ? values.reduce((sum, value) => sum + value, 0) / values.length
+            : 0;
+
+        const intervals = performanceData.frameIntervals;
+        const sortedIntervals = [...intervals].sort((a, b) => a - b);
+
+        const medianFrameTime = sortedIntervals.length
+          ? sortedIntervals[Math.floor(sortedIntervals.length / 2)]
+          : 0;
+
+        const averageFrameTime = average(intervals);
+
+        const baselineFrameTime = sortedIntervals.length
+          ? sortedIntervals[Math.floor(sortedIntervals.length * 0.2)]
+          : 0;
+
+        const droppedFrameRatio = baselineFrameTime > 0
+          ? intervals.filter(value => value > baselineFrameTime * 1.5).length /
+            intervals.length
+          : 0;
+
+        const frameTimeRatio = baselineFrameTime > 0
+          ? averageFrameTime / baselineFrameTime
+          : 1;
+
+        let stableStatus = 'good';
+
+        if (droppedFrameRatio >= 0.18 || frameTimeRatio >= 1.45) {
+          stableStatus = 'poor';
+        } else if (droppedFrameRatio >= 0.08 || frameTimeRatio >= 1.18) {
+          stableStatus = 'moderate';
+        }
+
+        performanceData.reportCount += 1;
+
+        reportEffectMetrics('liquid-chrome', {
+          measurement: 'component-frame-pacing',
+          stableStatus: performanceData.reportCount >= 3
+            ? stableStatus
+            : 'unknown',
+          historyLength: performanceData.reportCount,
+          fps: averageFrameTime > 0 ? 1000 / averageFrameTime : 0,
+          averageFrameTime,
+          medianFrameTime,
+          baselineFrameTime,
+          droppedFrameRatio,
+          cpuFrameTime: average(performanceData.cpuFrameTimes),
+          cpuSimulationTime: average(performanceData.cpuSimulationTimes),
+          cpuRenderTime: average(performanceData.cpuRenderTimes),
+          canvasWidth: canvas.width,
+          canvasHeight: canvas.height,
+          canvasPixels: canvas.width * canvas.height,
+          maxTextureSize,
+          maxRenderbufferSize,
+          maxViewportDims: Array.from(maxViewportDims),
+          simulationEnabled: Boolean(slopeTarget),
+          simulationWidth: grid.width,
+          simulationHeight: grid.height,
+          sampleDuration: elapsed,
+        });
+
+        performanceData.frameCount = 0;
+        performanceData.frameIntervals.length = 0;
+        performanceData.cpuFrameTimes.length = 0;
+        performanceData.cpuSimulationTimes.length = 0;
+        performanceData.cpuRenderTimes.length = 0;
+
+        performanceData.lastReport = frameEnd;
+      }
 
       const settling =
         Math.abs(view.vyaw) + Math.abs(view.vpitch) > 1e-4 ||
         Math.abs(targetYaw - view.yaw) + Math.abs(targetPitch - view.pitch) > 1e-4;
-      const busy = s.speed > 0 || presence < 1 || settling || energy > 0.002 || strokes.length > 0;
-      if (busy && visible && pageVisible) raf = requestAnimationFrame(frame);
+
+      const touchAge = performance.now() / 1000 - touch.startedAt;
+      const touchActive = touch.strength > 0.01 && touchAge < 2.0;
+
+      const busy =
+        (!reduced && s.speed > 0) ||
+        (!reduced && presence < 1) ||
+        settling ||
+        energy > 0.002 ||
+        strokes.length > 0 ||
+        touchActive;
+
+      if (busy && visible && pageVisible) {
+        raf = requestAnimationFrame(frame);
+      }
     };
 
     const wake = () => {
       if (raf || lost || !visible || !pageVisible) return;
+
       last = performance.now();
       raf = requestAnimationFrame(frame);
     };
+
     wakeRef.current = () => {
+      if (lost || gl.isContextLost()) return;
+
       resize();
       render(settingsRef.current);
       wake();
@@ -522,59 +1075,118 @@ const LiquidChrome = ({
 
     const toGrid = (clientX, clientY) => {
       const rect = container.getBoundingClientRect();
+      const width = Math.max(1, rect.width);
+      const height = Math.max(1, rect.height);
+      const localX = (clientX - rect.left) / width;
+      const localY = (clientY - rect.top) / height;
+
       return {
-        x: ((clientX - rect.left) / rect.width) * grid.width,
-        y: (1 - (clientY - rect.top) / rect.height) * grid.height,
-        nx: ((clientX - rect.left) / rect.width) * 2 - 1,
-        ny: ((clientY - rect.top) / rect.height) * 2 - 1,
-        inside: clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom
+        x: localX * grid.width,
+        y: (1 - localY) * grid.height,
+        u: clamp(localX, 0, 1),
+        v: clamp(1 - localY, 0, 1),
+        nx: localX * 2 - 1,
+        ny: (1 - localY) * 2 - 1,
+        inside:
+          clientX >= rect.left &&
+          clientX <= rect.right &&
+          clientY >= rect.top &&
+          clientY <= rect.bottom,
       };
     };
 
     const push = (stroke, s) => {
-      if (!slopeTarget || !s.interactive || reduced) return;
-      strokes.push(stroke);
-      if (strokes.length > 6) strokes.shift();
-      energy = 1;
+      if (!s.interactive) return;
+
+      if (slopeTarget) {
+        strokes.push(stroke);
+
+        if (strokes.length > 6) {
+          strokes.shift();
+        }
+
+        energy = 1;
+      }
+    };
+
+    const triggerTouchRipple = (spot, strength, stroke, s) => {
+      if (!s.interactive) return;
+
+      touch.x = spot.u;
+      touch.y = spot.v;
+      touch.startedAt = performance.now() / 1000;
+      touch.strength = clamp(strength, 0, 2);
+
+      if (stroke) {
+        push(stroke, s);
+      }
+
+      wake();
     };
 
     const onPointerMove = event => {
       const s = settingsRef.current;
       const spot = toGrid(event.clientX, event.clientY);
+
       pointer.nx = clamp(spot.nx, -1, 1);
       pointer.ny = clamp(spot.ny, -1, 1);
       pointer.inside = spot.inside;
+
       if (spot.inside && pointer.ready) {
-        const travel = Math.hypot(spot.x - pointer.x, spot.y - pointer.y);
+        const travel = Math.hypot(
+          spot.x - pointer.x,
+          spot.y - pointer.y,
+        );
+
         if (travel > 0.25) {
-          push(
-            {
-              ax: pointer.x,
-              ay: pointer.y,
-              bx: spot.x,
-              by: spot.y,
-              strength: -Math.min(0.45, 0.04 + travel * 0.045) * s.rippleSize,
-              radius: 4 * s.rippleSize
-            },
-            s
+          const stroke = {
+            ax: pointer.x,
+            ay: pointer.y,
+            bx: spot.x,
+            by: spot.y,
+            strength: -Math.min(0.45, 0.04 + travel * 0.045) * s.rippleSize,
+            radius: 4 * s.rippleSize,
+          };
+
+          triggerTouchRipple(
+            spot,
+            Math.min(0.8, 0.12 + travel * 0.05),
+            stroke,
+            s,
           );
         }
       }
+
       pointer.x = spot.x;
       pointer.y = spot.y;
       pointer.ready = spot.inside;
+
       wake();
     };
 
     const onPointerDown = event => {
       const s = settingsRef.current;
       const spot = toGrid(event.clientX, event.clientY);
+
       if (!spot.inside) return;
-      push(
-        { ax: spot.x, ay: spot.y, bx: spot.x, by: spot.y, strength: -1.6 * s.rippleSize, radius: 6 * s.rippleSize },
-        s
-      );
-      wake();
+
+      const stroke = {
+        ax: spot.x,
+        ay: spot.y,
+        bx: spot.x,
+        by: spot.y,
+        strength: -1.6 * s.rippleSize,
+        radius: 6 * s.rippleSize,
+      };
+
+      triggerTouchRipple(spot, 1.6, stroke, s);
+
+      pointer.x = spot.x;
+      pointer.y = spot.y;
+      pointer.nx = clamp(spot.nx, -1, 1);
+      pointer.ny = clamp(spot.ny, -1, 1);
+      pointer.inside = true;
+      pointer.ready = true;
     };
 
     const onLeave = () => {
@@ -584,74 +1196,139 @@ const LiquidChrome = ({
     };
 
     const onPointerUp = event => {
-      if (event.pointerType !== 'mouse') onLeave();
+      if (event.pointerType !== 'mouse') {
+        onLeave();
+      }
     };
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
     window.addEventListener('pointerup', onPointerUp, { passive: true });
     window.addEventListener('pointercancel', onPointerUp, { passive: true });
+
     document.documentElement.addEventListener('pointerleave', onLeave);
 
     const onLost = event => {
       event.preventDefault();
+
       lost = true;
       cancelAnimationFrame(raf);
       raf = 0;
+
+      setFailed(true);
     };
-    const onRestored = () => setGeneration(value => value + 1);
+
+    const onRestored = () => {
+      setGeneration(value => value + 1);
+    };
+
     canvas.addEventListener('webglcontextlost', onLost);
     canvas.addEventListener('webglcontextrestored', onRestored);
 
-    const resizeObserver = new ResizeObserver(() => {
+    let resizeObserver;
+    let intersection;
+
+    const onResize = () => {
       resize();
       render(settingsRef.current);
       wake();
-    });
-    resizeObserver.observe(container);
+    };
 
-    const intersection = new IntersectionObserver(entries => {
-      visible = entries.some(entry => entry.isIntersecting);
-      wake();
-    });
-    intersection.observe(container);
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(onResize);
+      resizeObserver.observe(container);
+    } else {
+      window.addEventListener('resize', onResize);
+    }
+
+    if (typeof IntersectionObserver !== 'undefined') {
+      intersection = new IntersectionObserver(entries => {
+        visible = entries.some(entry => entry.isIntersecting);
+        wake();
+      });
+
+      intersection.observe(container);
+    }
 
     const onVisibility = () => {
       pageVisible = document.visibilityState !== 'hidden';
       wake();
     };
+
     document.addEventListener('visibilitychange', onVisibility);
 
     resize();
-    wake();
+
+    if (gl.isContextLost()) {
+      setFailed(true);
+    } else {
+      setFailed(false);
+      wake();
+    }
 
     return () => {
+      removeEffectMetrics('liquid-chrome');
+
       cancelAnimationFrame(raf);
-      wakeRef.current = null;
-      resizeObserver.disconnect();
-      intersection.disconnect();
+
+      if (wakeRef.current) {
+        wakeRef.current = null;
+      }
+
+      resizeObserver?.disconnect();
+      intersection?.disconnect();
+
+      if (!resizeObserver) {
+        window.removeEventListener('resize', onResize);
+      }
+
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
+
       document.documentElement.removeEventListener('pointerleave', onLeave);
       document.removeEventListener('visibilitychange', onVisibility);
+
       canvas.removeEventListener('webglcontextlost', onLost);
       canvas.removeEventListener('webglcontextrestored', onRestored);
+
       if (!gl.isContextLost()) {
         targets.forEach(dropTarget);
         dropTarget(slopeTarget);
-        gl.deleteVertexArray(vao);
+
+        if (neutralTexture) gl.deleteTexture(neutralTexture);
+        if (vao) gl.deleteVertexArray(vao);
+
         gl.deleteProgram(chrome.program);
+
         if (sim) gl.deleteProgram(sim.program);
         if (slope) gl.deleteProgram(slope.program);
       }
     };
-  }, [generation]);
+  }, [generation, reportEffectMetrics, removeEffectMetrics]);
 
   return (
-    <div ref={containerRef} className={`liquid-chrome${className ? ` ${className}` : ''}`} style={style}>
-      <canvas ref={canvasRef} className="liquid-chrome__canvas" aria-hidden="true" />
+    <div
+      ref={containerRef}
+      className={`liquid-chrome${className ? ` ${className}` : ''}`}
+      style={style}
+    >
+      <canvas
+        ref={canvasRef}
+        className="liquid-chrome__canvas"
+        aria-hidden="true"
+        style={{
+          opacity: failed ? 0 : 1,
+        }}
+      />
+
+      {failed && (
+        <div
+          className="liquid-chrome__fallback"
+          aria-hidden="true"
+        />
+      )}
     </div>
   );
 };

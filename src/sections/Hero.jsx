@@ -1,5 +1,5 @@
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
-import HoloMosaic from "../components/HoloMosaic";
+import HoloMosaic from "../components/animations/HoloMosaic";
 import "./Hero.css";
 
 function Hero() {
@@ -17,3 +17,4 @@ function Hero() {
 }
 
 export default Hero;
+

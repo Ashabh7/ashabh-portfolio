@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 
 import "./HoloMosaic.css";
-import HalftoneReveal from "./animations/HalfToneReveal";
-import DepthText from "./animations/DepthText";
+import HalftoneReveal from "./HalftoneReveal";
+import DepthText from "./DepthText";
 
 const MAX_WAVES = 6;
 const MAX_RENDER_DIM = 2400;

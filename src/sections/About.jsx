@@ -48,8 +48,6 @@ function About() {
         <div className="about-photo-placeholder" aria-hidden="true" />
       </div>
 
-      {/* Shared paper and hint layering wrapper */}
-
       <div className="about-paper-layer">
         <PaperCrumple
           src="/ashabh-photo.jpg"
