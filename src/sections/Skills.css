@@ -50,6 +50,20 @@
   width: 290px;
   height: 360px;
   pointer-events: auto;
+
+  --spotlight-card-surface: #242425;
+  --spotlight-card-border: rgba(190, 198, 210, 0.25);
+
+  background: linear-gradient(
+    135deg,
+    #6f7176,
+    #242425 50%,
+    #84878d
+  );
+
+  border: 1px solid rgba(190, 198, 210, 0.25);
+
+  box-shadow: none;
 }
 
 /* =================================
@@ -180,9 +194,7 @@
     flex-basis: 270px;
     width: 270px;
     height: 340px;
-  }
 
-  .skill-spotlight-card {
     --rc-width: 270px;
     --rc-height: 340px;
   }

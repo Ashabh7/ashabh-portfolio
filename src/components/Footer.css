@@ -102,6 +102,85 @@
 }
 
 /* =================================
+   SOCIAL LINKS
+================================= */
+
+.footer-socials {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 12px;
+}
+
+.footer-social-link {
+  display: block;
+
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+
+  color: inherit;
+  text-decoration: none;
+}
+
+.footer-social-card.spotlight-card {
+  position: relative;
+  isolation: isolate;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  width: 100%;
+  height: 100%;
+
+  padding: 0;
+
+  overflow: hidden;
+  box-sizing: border-box;
+
+  border: 1px solid rgba(190, 198, 210, 0.22);
+  border-radius: 0.75rem;
+
+  transition:
+    transform 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.footer-social-icon {
+  position: relative;
+  z-index: 2;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  width: 100%;
+  height: 100%;
+
+  color: #d0d1d5;
+
+  transition:
+    color 0.3s ease,
+    transform 0.3s ease;
+}
+
+.footer-social-link:hover .footer-social-card {
+  transform: translateY(-4px);
+
+  border-color: rgba(232, 235, 241, 0.65);
+
+  box-shadow: 0 5px 20px rgba(220, 225, 235, 0.1);
+}
+
+.footer-social-link:hover .footer-social-icon {
+  color: #f0f1f4;
+  transform: scale(1.08);
+}
+
+/* =================================
    BACK TO TOP
 ================================= */
 
@@ -166,6 +245,26 @@
 }
 
 /* =================================
+   TABLET
+================================= */
+
+@media (max-width: 850px) {
+  .footer-content {
+    gap: 18px;
+    padding: 28px;
+  }
+
+  .footer-socials {
+    gap: 8px;
+  }
+
+  .footer-social-link {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+/* =================================
    MOBILE
 ================================= */
 
@@ -178,6 +277,9 @@
   .footer-content {
     min-height: 115px;
     padding: 25px 22px;
+
+    flex-wrap: wrap;
+    row-gap: 22px;
   }
 
   .footer-brand {
@@ -189,9 +291,40 @@
     letter-spacing: 1.3px;
   }
 
+  .footer-socials {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .footer-social-link {
+    width: 43px;
+    height: 43px;
+  }
+
   .footer-top-link {
     width: 50px;
     height: 50px;
+  }
+}
+
+/* =================================
+   SMALL MOBILE
+================================= */
+
+@media (max-width: 360px) {
+  .footer-content {
+    padding: 22px 16px;
+  }
+
+  .footer-socials {
+    gap: 8px;
+  }
+
+  .footer-social-link {
+    width: 39px;
+    height: 39px;
   }
 }
 
@@ -201,6 +334,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .footer-brand,
+  .footer-social-card,
+  .footer-social-icon,
   .footer-top-card,
   .footer-top-icon {
     transition: none;

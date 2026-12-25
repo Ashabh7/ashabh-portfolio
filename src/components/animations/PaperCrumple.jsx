@@ -402,7 +402,7 @@ const PaperCrumple = ({
   draggable = true,
   dragRotation = 10,
   dragRadius = 180,
-  returnToOrigin = true,
+  returnToOrigin = false,
   rotation = 0,
   seed = 7,
   detail = 64,
@@ -963,6 +963,14 @@ const PaperCrumple = ({
       raycaster.setFromCamera(pointer, camera);
     }
 
+    function updateHitPosition() {
+      hit.style.left = `${viewportWidth / 2 + posX.value - scale / 2}px`;
+
+      hit.style.top = `${
+        viewportHeight / 2 - posY.value - (scale * aspect) / 2
+      }px`;
+    }
+
     function render(time) {
       frame = 0;
 
@@ -1025,6 +1033,9 @@ const PaperCrumple = ({
 
       sheet.position.set(posX.value, posY.value, 0);
       sheet.updateMatrixWorld(true);
+
+      // Keep the invisible interaction area aligned with the moving paper.
+      updateHitPosition();
 
       const shadowBounds = geometry.boundingBox;
 
@@ -1120,7 +1131,7 @@ const PaperCrumple = ({
         const limitX = Math.max(0, (viewportWidth - scale) / 2 - 16);
         const limitY = Math.max(0, (viewportHeight - scale * aspect) / 2 - 16);
 
-        const newHomeX = limitX;
+        const newHomeX = 400;
 
         if (!positionedInitially) {
           posX.value = posX.target = newHomeX;
@@ -1146,6 +1157,8 @@ const PaperCrumple = ({
         "--pc-hit-left",
         `${viewportWidth / 2 + homeX - scale / 2}px`,
       );
+
+      updateHitPosition();
 
       wake();
       renderer.render(scene, camera);
@@ -1220,14 +1233,16 @@ const PaperCrumple = ({
             scale) /
           2;
 
-        const limitX = Math.min(
-          Math.max(0, finite(opts.dragRadius, 180)),
-          Math.max(0, viewportWidth / 2 - halfWidth - 16),
+        // Allow movement throughout the container instead of restricting
+        // the paper to dragRadius.
+        const limitX = Math.max(
+          0,
+          viewportWidth / 2 - halfWidth - 16,
         );
 
-        const limitY = Math.min(
-          Math.max(0, finite(opts.dragRadius, 180)),
-          Math.max(0, viewportHeight / 2 - halfHeight - 16),
+        const limitY = Math.max(
+          0,
+          viewportHeight / 2 - halfHeight - 16,
         );
 
         const coast =
@@ -1287,6 +1302,8 @@ const PaperCrumple = ({
       posY.target = posY.value = 0;
 
       peak = 0;
+
+      updateHitPosition();
 
       publish("flat");
       wake();
@@ -1537,7 +1554,8 @@ const PaperCrumple = ({
         event.preventDefault();
 
         const step = event.shiftKey ? 30 : 12;
-        const limit = Math.max(0, finite(options.current.dragRadius, 180));
+        const limitX = Math.max(0, viewportWidth / 2 - scale / 2 - 16);
+        const limitY = Math.max(0, viewportHeight / 2 - (scale * aspect) / 2 - 16);
 
         posX.target = clamp(
           posX.target +
@@ -1546,8 +1564,8 @@ const PaperCrumple = ({
               : event.key === "ArrowLeft"
                 ? -step
                 : 0),
-          -Math.min(limit, viewportWidth / 3),
-          Math.min(limit, viewportWidth / 3),
+          -limitX,
+          limitX,
         );
 
         posY.target = clamp(
@@ -1557,8 +1575,8 @@ const PaperCrumple = ({
               : event.key === "ArrowDown"
                 ? -step
                 : 0),
-          -Math.min(limit, viewportHeight / 3),
-          Math.min(limit, viewportHeight / 3),
+          -limitY,
+          limitY,
         );
 
         wake();
