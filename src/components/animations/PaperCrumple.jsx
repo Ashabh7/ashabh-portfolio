@@ -403,6 +403,8 @@ const PaperCrumple = ({
   dragRotation = 10,
   dragRadius = 180,
   returnToOrigin = false,
+  initialOffsetX = 300,
+  initialOffsetY = 0,
   rotation = 0,
   seed = 7,
   detail = 64,
@@ -810,6 +812,7 @@ const PaperCrumple = ({
     let scale = paperWidth;
 
     let homeX = 0;
+    let homeY = 0;
     let positionedInitially = false;
 
     let pointerX = 0;
@@ -1034,7 +1037,6 @@ const PaperCrumple = ({
       sheet.position.set(posX.value, posY.value, 0);
       sheet.updateMatrixWorld(true);
 
-      // Keep the invisible interaction area aligned with the moving paper.
       updateHitPosition();
 
       const shadowBounds = geometry.boundingBox;
@@ -1131,26 +1133,39 @@ const PaperCrumple = ({
         const limitX = Math.max(0, (viewportWidth - scale) / 2 - 16);
         const limitY = Math.max(0, (viewportHeight - scale * aspect) / 2 - 16);
 
-        const newHomeX = 400;
+        // Reduce the horizontal offset proportionally on narrower screens.
+        const responsiveOffsetX =
+          finite(initialOffsetX, 300) * Math.min(1, viewportWidth / 1200);
+
+        const newHomeX = clamp(responsiveOffsetX, -limitX, limitX);
+
+        const newHomeY = clamp(
+          finite(initialOffsetY, 0),
+          -limitY,
+          limitY,
+        );
 
         if (!positionedInitially) {
           posX.value = posX.target = newHomeX;
-          posY.value = posY.target = 0;
+          posY.value = posY.target = newHomeY;
 
           positionedInitially = true;
         } else {
-          const wasAtHome = Math.abs(posX.target - homeX) < 1;
+          const wasAtHome =
+            Math.abs(posX.target - homeX) < 1 &&
+            Math.abs(posY.target - homeY) < 1;
 
           if (wasAtHome) {
             posX.value = posX.target = newHomeX;
+            posY.value = posY.target = newHomeY;
           } else {
             posX.value = posX.target = clamp(posX.value, -limitX, limitX);
+            posY.value = posY.target = clamp(posY.value, -limitY, limitY);
           }
-
-          posY.value = posY.target = clamp(posY.value, -limitY, limitY);
         }
 
         homeX = newHomeX;
+        homeY = newHomeY;
       }
 
       root.style.setProperty(
@@ -1207,7 +1222,7 @@ const PaperCrumple = ({
 
       if (opts.returnToOrigin && opts.releaseBehavior !== "stay") {
         posX.target = homeX;
-        posY.target = 0;
+        posY.target = homeY;
       } else {
         const bounds = geometry.boundingBox;
 
@@ -1233,8 +1248,6 @@ const PaperCrumple = ({
             scale) /
           2;
 
-        // Allow movement throughout the container instead of restricting
-        // the paper to dragRadius.
         const limitX = Math.max(
           0,
           viewportWidth / 2 - halfWidth - 16,
@@ -1299,7 +1312,7 @@ const PaperCrumple = ({
       }
 
       posX.target = posX.value = homeX;
-      posY.target = posY.value = 0;
+      posY.target = posY.value = homeY;
 
       peak = 0;
 
@@ -1841,6 +1854,8 @@ const PaperCrumple = ({
     rotation,
     seed,
     detail,
+    initialOffsetX,
+    initialOffsetY,
   ]);
 
   useEffect(() => {

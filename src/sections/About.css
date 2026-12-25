@@ -1,19 +1,27 @@
 .about {
   position: relative;
   isolation: isolate;
-  padding-top: 120px;
-  padding-bottom: 120px;
+
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: clamp(40px, 6vw, 90px);
+
+  width: 100%;
+  min-width: 0;
+
+  padding-top: clamp(80px, 9vw, 120px);
+  padding-bottom: clamp(80px, 9vw, 120px);
+
   overflow: visible !important;
 }
 
-.about-content {
-  position: relative;
-  z-index: 1;
+/* MAIN CONTENT WRAPPER */
 
-  display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
-  gap: 40px;
-  align-items: center;
+.about-content {
+  display: contents;
 }
 
 /* SPOTLIGHT CARD */
@@ -22,15 +30,16 @@
   position: relative;
   z-index: 1;
 
+  flex: 1 1 58%;
+
   width: 100%;
   max-width: 680px;
+  min-width: 0;
   box-sizing: border-box;
 
-  padding: 38px;
+  padding: clamp(24px, 3vw, 38px);
   border-radius: 24px;
 }
-
-/* ABOUT METALLIC CARD */
 
 .about .about-spotlight-card {
   --spotlight-card-surface: #242425;
@@ -44,7 +53,6 @@
   );
 
   border: 1px solid rgba(190, 198, 210, 0.25);
-
   box-shadow: none;
 }
 
@@ -57,15 +65,16 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 30px;
+  gap: clamp(20px, 2.5vw, 30px);
 
   width: 100%;
   max-width: 650px;
+  min-width: 0;
 }
 
-/* ABOUT HEADING */
-
 .about-blur-heading {
+  max-width: 100%;
+
   font-size: clamp(3rem, 6vw, 5.5rem);
   font-weight: 800;
   line-height: 1.1;
@@ -73,14 +82,14 @@
   color: #ffffff;
 }
 
-/* ABOUT PARAGRAPH */
-
 .about-blur-paragraph {
+  max-width: 620px;
+  width: 100%;
+
   font-size: 15px;
   font-weight: 400;
   line-height: 2;
   color: #ffffff;
-  max-width: 620px;
 }
 
 /* CONTACT LINK */
@@ -89,11 +98,15 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
+
   padding-bottom: 7px;
+
   border-bottom: 1px solid var(--accent);
+
   color: var(--accent);
   font-size: 13px;
   font-weight: 700;
+
   transition: gap var(--transition);
 }
 
@@ -104,7 +117,7 @@
 /* PHOTO PLACEHOLDER */
 
 .about-photo-placeholder {
-  min-height: 400px;
+  display: none;
 }
 
 /* CONTACT BUTTON */
@@ -160,41 +173,54 @@
   outline-offset: 4px;
 }
 
-/* PAPER LAYER */
+/* PAPER LAYER - FLEXBOX */
 
 .about-paper-layer {
-  position: absolute !important;
+  position: relative !important;
 
-  top: 0 !important;
-  bottom: 0 !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
 
-  left: 50% !important;
-  right: auto !important;
+  flex: 0 1 42%;
 
-  width: 100vw !important;
-  height: 100% !important;
+  width: 42% !important;
+  max-width: 520px;
+  min-width: 0;
 
-  transform: translateX(-50%);
+  height: clamp(450px, 42vw, 600px) !important;
+
+  inset: auto !important;
+  transform: none !important;
+
+  gap: 12px;
 
   overflow: visible !important;
 
   z-index: 3;
   isolation: isolate;
+
   pointer-events: none;
 }
 
 /* PAPER */
 
 .about-paper {
-  position: absolute !important;
+  position: relative !important;
 
-  left: 0 !important;
-  right: auto !important;
+  inset: auto !important;
+
+  flex: 1 1 auto;
 
   width: 100% !important;
-  height: 100% !important;
+  height: calc(100% - 54px) !important;
+
+  min-width: 0;
+  min-height: 0;
 
   overflow: visible !important;
+
   pointer-events: none;
 }
 
@@ -207,23 +233,23 @@
   pointer-events: auto !important;
 }
 
-/* PULL HINT */
+/* PULL BUTTON - FLEX ITEM */
 
 .paper-drag-hint {
-  position: absolute;
-  z-index: 1 !important;
+  position: relative !important;
 
-  isolation: isolate;
-
-  right: 20%;
-  top: calc(50% + 220px);
+  flex: 0 0 42px;
+  align-self: center;
 
   display: inline-flex;
   align-items: center;
   justify-content: center;
 
   height: 42px;
+  min-height: 42px;
   padding: 0 20px;
+
+  margin: 0;
 
   border: none;
   border-radius: 12px;
@@ -245,29 +271,75 @@
   font-weight: 600;
   letter-spacing: 0.5px;
 
+  white-space: nowrap;
+
   pointer-events: none;
   user-select: none;
   cursor: default;
-  white-space: nowrap;
+}
+
+/* TABLETS AND MEDIUM SCREENS */
+
+@media (min-width: 701px) and (max-width: 1050px) {
+  .about {
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+
+    gap: 48px;
+
+    padding-top: 90px;
+    padding-bottom: 70px;
+  }
+
+  .about-spotlight-card {
+    flex: none;
+
+    width: 100%;
+    max-width: 100%;
+    padding: 30px;
+  }
+
+  .about-paper-layer {
+    flex: none;
+    align-self: center;
+
+    width: min(100%, 480px) !important;
+    max-width: 480px;
+
+    height: 440px !important;
+
+    gap: 12px;
+  }
+
+  .about-paper {
+    height: calc(100% - 54px) !important;
+  }
 }
 
 /* MOBILE */
 
 @media (max-width: 700px) {
   .about {
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+
+    gap: 44px;
+
     padding-top: 85px;
     padding-bottom: 40px;
-    overflow: hidden;
-  }
 
-  .about-content {
-    grid-template-columns: 1fr;
-    gap: 20px;
+    overflow: hidden !important;
   }
 
   .about-spotlight-card {
+    flex: none;
+
+    width: 100%;
     max-width: 100%;
-    padding: 26px;
+
+    padding: clamp(20px, 6vw, 26px);
     border-radius: 20px;
   }
 
@@ -276,7 +348,8 @@
   }
 
   .about-blur-heading {
-    font-size: clamp(2.8rem, 12vw, 4rem);
+    font-size: clamp(2.5rem, 12vw, 4rem);
+    line-height: 1.1;
     letter-spacing: -2px;
   }
 
@@ -285,23 +358,68 @@
     line-height: 1.9;
   }
 
-  .about-photo-placeholder {
-    min-height: 320px;
+  .about-paper-layer {
+    flex: none;
+    align-self: center;
+
+    width: min(100%, 420px) !important;
+    max-width: 420px;
+
+    height: 420px !important;
+
+    gap: 12px;
   }
 
   .about-paper {
-    inset: auto 0 0 0 !important;
-    width: 100%;
-    height: 320px !important;
+    inset: auto !important;
+
+    width: 100% !important;
+    height: calc(100% - 54px) !important;
+
     transform: none !important;
   }
 
   .paper-drag-hint {
-    top: auto;
-    right: auto;
-    left: 5%;
-    bottom: 155px;
-    z-index: 5 !important;
+    align-self: center;
+  }
+}
+
+/* SMALL PHONES */
+
+@media (max-width: 380px) {
+  .about {
+    gap: 36px;
+
+    padding-top: 70px;
+    padding-bottom: 30px;
+  }
+
+  .about-spotlight-card {
+    padding: 20px;
+    border-radius: 18px;
+  }
+
+  .about-blur-heading {
+    font-size: clamp(2.3rem, 11vw, 3rem);
+    letter-spacing: -1.5px;
+  }
+
+  .about-blur-paragraph {
+    font-size: 13px;
+    line-height: 1.85;
+  }
+
+  .about-paper-layer {
+    height: 380px !important;
+    gap: 10px;
+  }
+
+  .about-paper {
+    height: calc(100% - 52px) !important;
+  }
+
+  .paper-drag-hint {
+    flex-basis: 42px;
   }
 }
 
@@ -309,17 +427,21 @@
 
 @media (hover: none) and (pointer: coarse) and (min-width: 701px) {
   .about {
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+
+    gap: 44px;
+
     padding-top: 85px;
     padding-bottom: 40px;
-    overflow: hidden;
-  }
 
-  .about-content {
-    grid-template-columns: 1fr;
-    gap: 20px;
+    overflow: hidden !important;
   }
 
   .about-spotlight-card {
+    flex: none;
+
     max-width: 100%;
     padding: 30px;
   }
@@ -329,7 +451,7 @@
   }
 
   .about-blur-heading {
-    font-size: clamp(2.8rem, 12vw, 4rem);
+    font-size: clamp(2.8rem, 8vw, 4rem);
     letter-spacing: -2px;
   }
 
@@ -338,23 +460,20 @@
     line-height: 1.9;
   }
 
-  .about-photo-placeholder {
-    min-height: 320px;
+  .about-paper-layer {
+    flex: none;
+    align-self: center;
+
+    width: min(100%, 480px) !important;
+    max-width: 480px;
+
+    height: 420px !important;
+
+    gap: 12px;
   }
 
   .about-paper {
-    inset: auto 0 0 0 !important;
-    width: 100%;
-    height: 320px !important;
-    transform: none !important;
-  }
-
-  .paper-drag-hint {
-    top: auto;
-    right: 5%;
-    left: auto;
-    bottom: 155px;
-    z-index: 5 !important;
+    height: calc(100% - 54px) !important;
   }
 }
 
