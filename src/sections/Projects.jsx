@@ -65,6 +65,7 @@ const projects = [
 
 function Projects() {
   const [selectedProject, setSelectedProject] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
 
   const viewportRef = useRef(null);
   const trackRef = useRef(null);
@@ -149,6 +150,8 @@ function Projects() {
 
     if (event.target.closest("a, button")) return;
 
+    event.currentTarget.setPointerCapture(event.pointerId);
+
     dragRef.current = {
       active: true,
       pointerId: event.pointerId,
@@ -160,9 +163,11 @@ function Projects() {
 
     velocityRef.current = 0;
     suppressClickRef.current = false;
+
+    setIsDragging(true);
   }
 
-  // Track pointer movement globally
+  // Track pointer movement
   function handlePointerMove(event) {
     const drag = dragRef.current;
 
@@ -196,9 +201,16 @@ function Projects() {
     dragRef.current.active = false;
     dragRef.current.pointerId = null;
 
+    setIsDragging(false);
+
+    if (viewportRef.current?.hasPointerCapture(event.pointerId)) {
+      viewportRef.current.releasePointerCapture(event.pointerId);
+    }
+
     // Prevent accidental card selection after dragging.
     if (drag.moved) {
       suppressClickRef.current = true;
+
       requestAnimationFrame(() => {
         suppressClickRef.current = false;
       });
@@ -315,9 +327,7 @@ function Projects() {
 
       <div
         ref={viewportRef}
-        className={`project-carousel ${
-          dragRef.current.active ? "is-dragging" : ""
-        }`}
+        className={`project-carousel ${isDragging ? "is-dragging" : ""}`}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

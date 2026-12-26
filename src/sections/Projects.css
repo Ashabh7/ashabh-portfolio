@@ -4,10 +4,19 @@
 
 .projects {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  padding-top: 120px;
-  padding-bottom: 120px;
+  min-width: 0;
+  padding-block: clamp(85px, 9vw, 120px);
   overflow: hidden;
+}
+
+/* SECTION CONTENT */
+
+.projects-content {
+  width: 100%;
+  min-width: 0;
 }
 
 /* SECTION HEADING */
@@ -17,7 +26,9 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 30px;
-  margin-bottom: 45px;
+  width: 100%;
+  min-width: 0;
+  margin-bottom: clamp(25px, 3.5vw, 45px);
 }
 
 .section-heading h2 {
@@ -35,9 +46,11 @@
 /* CAROUSEL VIEWPORT */
 
 .project-carousel {
+  display: flex;
   width: 100%;
+  min-width: 0;
   overflow: hidden;
-  padding: 30px 0 45px;
+  padding-block: 30px 45px;
 
   cursor: grab;
   touch-action: pan-y;
@@ -53,27 +66,31 @@
 
 .project-track {
   display: flex;
+  flex: 0 0 auto;
   width: max-content;
+  min-width: 0;
   will-change: transform;
 }
 
-/* TWO IDENTICAL SETS */
+/* DUPLICATED PROJECT SETS */
+
 .project-set {
   display: flex;
   flex: 0 0 auto;
+  flex-flow: row nowrap;
   align-items: stretch;
-  gap: clamp(40px, 4vw, 55px);
-  padding-right: clamp(40px, 4vw, 55px);
+  gap: clamp(24px, 4vw, 55px);
+  padding-right: clamp(24px, 4vw, 55px);
 }
 
 /* PROJECT SLIDES */
 
 .project-slide {
-  flex: 0 0 clamp(280px, 29vw, 390px);
-  min-width: 0;
-  display: flex;
-  cursor: grab;
   position: relative;
+  display: flex;
+  flex: 0 0 clamp(280px, 32vw, 390px);
+  min-width: 0;
+  cursor: grab;
 
   transition:
     transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -85,13 +102,17 @@
 }
 
 .project-slide.is-selected {
-  transform: scale(1.045);
   z-index: 5;
+  transform: scale(1.045);
 }
 
 /* SPOTLIGHT CARD */
 
 .project-slide .spotlight-card.project-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+
   width: 100%;
   min-width: 0;
   max-width: none;
@@ -115,6 +136,27 @@
     box-shadow 0.35s ease;
 }
 
+/* 
+   SPOTLIGHT LAYERING FIX
+
+   The project content previously covered the spotlight.
+   Bring the light above the content while keeping the
+   border and edge effects above the light.
+*/
+
+.project-slide .spotlight-card__light {
+  z-index: 2;
+  pointer-events: none;
+}
+
+.project-slide .spotlight-card__border,
+.project-slide .spotlight-card__edge {
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* SELECTED CARD */
+
 .project-slide.is-selected .spotlight-card {
   border-color: rgba(232, 235, 241, 0.85);
   box-shadow: 0 12px 45px rgba(190, 198, 210, 0.2);
@@ -123,10 +165,17 @@
 /* CARD INNER */
 
 .project-card-inner {
+  position: relative;
+  z-index: 0;
+
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
+
   width: 100%;
-  height: 100%;
+  min-width: 0;
+  min-height: 100%;
+
   overflow: hidden;
   border-radius: inherit;
 }
@@ -135,10 +184,12 @@
 
 .project-visual {
   position: relative;
+  flex: 0 0 auto;
+
   width: 100%;
   aspect-ratio: 16 / 10;
-  padding: 0;
   overflow: hidden;
+
   background: #111317;
 }
 
@@ -163,9 +214,12 @@
 
 .project-content {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  flex: 1;
-  padding: 28px;
+
+  width: 100%;
+  min-width: 0;
+  padding: clamp(20px, 2.2vw, 28px);
 
   background: linear-gradient(
     135deg,
@@ -177,8 +231,10 @@
 
 .project-overline {
   display: flex;
-  justify-content: space-between;
-  gap: 15px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+
   margin-bottom: 17px;
 
   color: #e0e2e8;
@@ -191,13 +247,15 @@
   margin-bottom: 13px;
 
   color: #f0f1f4;
-  font-size: 23px;
+  font-size: clamp(21px, 2vw, 23px);
   font-weight: 800;
   letter-spacing: -0.7px;
 }
 
 .project-content > p {
+  min-width: 0;
   min-height: 75px;
+
   color: #d0d1d5;
   font-size: 13px;
   line-height: 1.8;
@@ -207,13 +265,21 @@
 
 .tag-list {
   display: flex;
-  flex-wrap: wrap;
+  flex-flow: row wrap;
+  align-items: center;
   gap: 8px;
+
+  min-width: 0;
   margin-top: 22px;
 }
 
 .tag-list span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
   padding: 7px 10px;
+
   border: 1px solid rgba(220, 225, 235, 0.25);
   border-radius: 3px;
 
@@ -228,9 +294,11 @@
 
 .project-links {
   display: flex;
+  flex-flow: row wrap;
   align-items: center;
-  flex-wrap: wrap;
   gap: 10px;
+
+  min-width: 0;
   margin-top: auto;
   padding-top: 22px;
 
@@ -239,12 +307,14 @@
 
 .project-links a {
   display: inline-flex;
-  justify-content: center;
+  flex: 0 1 auto;
   align-items: center;
+  justify-content: center;
   gap: 9px;
 
+  min-width: 0;
   min-height: 42px;
-  padding: 0 16px;
+  padding-inline: 16px;
 
   border: 1px solid transparent;
   border-radius: 6px;
@@ -252,6 +322,7 @@
   font-size: 11px;
   font-weight: 700;
   text-decoration: none;
+  white-space: nowrap;
 
   transition:
     background 0.25s ease,
@@ -309,62 +380,12 @@
   transform: translateY(-2px);
 }
 
-/* TABLET */
-
-@media (max-width: 900px) {
-  .project-slide {
-    flex-basis: 42vw;
-  }
-}
-
-/* MOBILE */
-
-@media (max-width: 600px) {
-  .projects {
-    padding-top: 85px;
-    padding-bottom: 85px;
-  }
-
-  .section-heading {
-    margin-bottom: 25px;
-  }
-
-  .project-carousel {
-    padding: 25px 0 35px;
-  }
-
-  .project-slide {
-    flex-basis: 82vw;
-  }
-
-  .project-content {
-    padding: 22px;
-  }
-
-  .project-content h3 {
-    font-size: 21px;
-  }
-
-  .project-content > p {
-    min-height: auto;
-  }
-
-  .project-links {
-    gap: 8px;
-  }
-
-  .project-links a {
-    flex: 1;
-    padding: 0 10px;
-    font-size: 10px;
-  }
-}
-
 /* REDUCED MOTION */
 
 @media (prefers-reduced-motion: reduce) {
-  .project-slide {
+  .project-slide,
+  .project-image,
+  .project-links a {
     transition: none;
   }
 }
-

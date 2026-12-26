@@ -2,35 +2,50 @@
   position: relative;
   isolation: isolate;
 
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-
-  gap: clamp(40px, 6vw, 90px);
-
   width: 100%;
   min-width: 0;
 
-  padding-top: clamp(80px, 9vw, 120px);
-  padding-bottom: clamp(80px, 9vw, 120px);
+  padding-block: clamp(80px, 9vw, 120px);
 
   overflow: visible !important;
 }
 
-/* MAIN CONTENT WRAPPER */
+/* MAIN FLEX CONTAINER */
 
 .about-content {
-  display: contents;
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: clamp(32px, 5vw, 80px);
+
+  width: 100%;
+  min-width: 0;
 }
 
-/* SPOTLIGHT CARD */
+/* LEFT AND RIGHT COLUMNS */
+
+.about-left,
+.about-right {
+  flex: 1 1 420px;
+  min-width: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* LEFT COLUMN */
+
+.about-left {
+  position: relative;
+  z-index: 1;
+}
 
 .about-spotlight-card {
   position: relative;
   z-index: 1;
-
-  flex: 1 1 58%;
 
   width: 100%;
   max-width: 680px;
@@ -65,6 +80,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+
   gap: clamp(20px, 2.5vw, 30px);
 
   width: 100%;
@@ -75,7 +91,7 @@
 .about-blur-heading {
   max-width: 100%;
 
-  font-size: clamp(3rem, 6vw, 5.5rem);
+  font-size: clamp(2.8rem, 6vw, 5.5rem);
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -3px;
@@ -83,41 +99,13 @@
 }
 
 .about-blur-paragraph {
-  max-width: 620px;
   width: 100%;
+  max-width: 620px;
 
   font-size: 15px;
   font-weight: 400;
   line-height: 2;
   color: #ffffff;
-}
-
-/* CONTACT LINK */
-
-.text-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-
-  padding-bottom: 7px;
-
-  border-bottom: 1px solid var(--accent);
-
-  color: var(--accent);
-  font-size: 13px;
-  font-weight: 700;
-
-  transition: gap var(--transition);
-}
-
-.text-link:hover {
-  gap: 16px;
-}
-
-/* PHOTO PLACEHOLDER */
-
-.about-photo-placeholder {
-  display: none;
 }
 
 /* CONTACT BUTTON */
@@ -173,52 +161,48 @@
   outline-offset: 4px;
 }
 
-/* PAPER LAYER - FLEXBOX */
+/* RIGHT COLUMN */
 
-.about-paper-layer {
-  position: relative !important;
+.about-right {
+  flex-direction: column;
+  gap: 14px;
+
+  position: relative;
+  z-index: 3;
+
+  overflow: visible;
+}
+
+/* PAPER STAGE */
+
+.about-paper-stage {
+  position: relative;
 
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
 
-  flex: 0 1 42%;
-
-  width: 42% !important;
+  width: 100%;
   max-width: 520px;
+
+  height: clamp(360px, 42vw, 520px);
+
   min-width: 0;
+  overflow: visible;
 
-  height: clamp(450px, 42vw, 600px) !important;
-
-  inset: auto !important;
-  transform: none !important;
-
-  gap: 12px;
-
-  overflow: visible !important;
-
-  z-index: 3;
   isolation: isolate;
-
-  pointer-events: none;
 }
 
 /* PAPER */
 
 .about-paper {
-  position: relative !important;
-
-  inset: auto !important;
-
-  flex: 1 1 auto;
+  position: absolute !important;
+  inset: 0 !important;
 
   width: 100% !important;
-  height: calc(100% - 54px) !important;
+  height: 100% !important;
 
   min-width: 0;
-  min-height: 0;
-
   overflow: visible !important;
 
   pointer-events: none;
@@ -233,22 +217,20 @@
   pointer-events: auto !important;
 }
 
-/* PULL BUTTON - FLEX ITEM */
+/* PULL BUTTON */
 
 .paper-drag-hint {
-  position: relative !important;
-
-  flex: 0 0 42px;
-  align-self: center;
+  position: relative;
 
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  align-self: center;
+
+  flex: 0 0 auto;
 
   height: 42px;
-  min-height: 42px;
   padding: 0 20px;
-
   margin: 0;
 
   border: none;
@@ -275,70 +257,20 @@
 
   pointer-events: none;
   user-select: none;
-  cursor: default;
 }
 
-/* TABLETS AND MEDIUM SCREENS */
+/* RESPONSIVE TYPOGRAPHY */
 
-@media (min-width: 701px) and (max-width: 1050px) {
+@media (max-width: 600px) {
   .about {
-    flex-direction: column;
-    justify-content: flex-start;
-    align-items: stretch;
+    padding-block: 70px 40px;
+  }
 
-    gap: 48px;
-
-    padding-top: 90px;
-    padding-bottom: 70px;
+  .about-content {
+    gap: 36px;
   }
 
   .about-spotlight-card {
-    flex: none;
-
-    width: 100%;
-    max-width: 100%;
-    padding: 30px;
-  }
-
-  .about-paper-layer {
-    flex: none;
-    align-self: center;
-
-    width: min(100%, 480px) !important;
-    max-width: 480px;
-
-    height: 440px !important;
-
-    gap: 12px;
-  }
-
-  .about-paper {
-    height: calc(100% - 54px) !important;
-  }
-}
-
-/* MOBILE */
-
-@media (max-width: 700px) {
-  .about {
-    flex-direction: column;
-    justify-content: flex-start;
-    align-items: stretch;
-
-    gap: 44px;
-
-    padding-top: 85px;
-    padding-bottom: 40px;
-
-    overflow: hidden !important;
-  }
-
-  .about-spotlight-card {
-    flex: none;
-
-    width: 100%;
-    max-width: 100%;
-
     padding: clamp(20px, 6vw, 26px);
     border-radius: 20px;
   }
@@ -348,9 +280,8 @@
   }
 
   .about-blur-heading {
-    font-size: clamp(2.5rem, 12vw, 4rem);
-    line-height: 1.1;
-    letter-spacing: -2px;
+    font-size: clamp(2.3rem, 11vw, 3.5rem);
+    letter-spacing: -1.5px;
   }
 
   .about-blur-paragraph {
@@ -358,50 +289,19 @@
     line-height: 1.9;
   }
 
-  .about-paper-layer {
-    flex: none;
-    align-self: center;
-
-    width: min(100%, 420px) !important;
-    max-width: 420px;
-
-    height: 420px !important;
-
-    gap: 12px;
-  }
-
-  .about-paper {
-    inset: auto !important;
-
-    width: 100% !important;
-    height: calc(100% - 54px) !important;
-
-    transform: none !important;
-  }
-
-  .paper-drag-hint {
-    align-self: center;
+  .about-paper-stage {
+    height: clamp(300px, 85vw, 400px);
   }
 }
 
-/* SMALL PHONES */
-
 @media (max-width: 380px) {
-  .about {
-    gap: 36px;
-
-    padding-top: 70px;
-    padding-bottom: 30px;
-  }
-
   .about-spotlight-card {
     padding: 20px;
     border-radius: 18px;
   }
 
   .about-blur-heading {
-    font-size: clamp(2.3rem, 11vw, 3rem);
-    letter-spacing: -1.5px;
+    font-size: clamp(2.2rem, 11vw, 3rem);
   }
 
   .about-blur-paragraph {
@@ -409,71 +309,8 @@
     line-height: 1.85;
   }
 
-  .about-paper-layer {
-    height: 380px !important;
-    gap: 10px;
-  }
-
-  .about-paper {
-    height: calc(100% - 52px) !important;
-  }
-
-  .paper-drag-hint {
-    flex-basis: 42px;
-  }
-}
-
-/* TOUCH DEVICES */
-
-@media (hover: none) and (pointer: coarse) and (min-width: 701px) {
-  .about {
-    flex-direction: column;
-    justify-content: flex-start;
-    align-items: stretch;
-
-    gap: 44px;
-
-    padding-top: 85px;
-    padding-bottom: 40px;
-
-    overflow: hidden !important;
-  }
-
-  .about-spotlight-card {
-    flex: none;
-
-    max-width: 100%;
-    padding: 30px;
-  }
-
-  .about-text {
-    gap: 22px;
-  }
-
-  .about-blur-heading {
-    font-size: clamp(2.8rem, 8vw, 4rem);
-    letter-spacing: -2px;
-  }
-
-  .about-blur-paragraph {
-    font-size: 14px;
-    line-height: 1.9;
-  }
-
-  .about-paper-layer {
-    flex: none;
-    align-self: center;
-
-    width: min(100%, 480px) !important;
-    max-width: 480px;
-
-    height: 420px !important;
-
-    gap: 12px;
-  }
-
-  .about-paper {
-    height: calc(100% - 54px) !important;
+  .about-paper-stage {
+    height: 290px;
   }
 }
 

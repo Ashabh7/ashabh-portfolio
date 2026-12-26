@@ -5,8 +5,8 @@
 .contact {
   position: relative;
   width: 100%;
-  padding-top: 120px;
-  padding-bottom: 120px;
+  padding-block: clamp(75px, 8vw, 120px);
+  min-width: 0;
 }
 
 /* =================================
@@ -18,6 +18,7 @@
   isolation: isolate;
 
   width: 100%;
+  min-width: 0;
   padding: 0;
   margin: 0;
 
@@ -42,9 +43,12 @@
 
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
 
   width: 100%;
-  padding: clamp(30px, 6vw, 76px);
+  min-width: 0;
+
+  padding: clamp(26px, 6vw, 76px);
 
   box-sizing: border-box;
 }
@@ -54,7 +58,13 @@
 ================================= */
 
 .contact-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+
+  width: 100%;
   max-width: 950px;
+  min-width: 0;
 }
 
 .contact-eyebrow {
@@ -75,18 +85,20 @@
 .contact-heading {
   display: block;
 
+  width: 100%;
   max-width: 950px;
   margin: 0;
 
   color: #f0f1f4;
 
-  font-size: clamp(52px, 8vw, 108px);
+  font-size: clamp(43px, 8vw, 108px);
   font-weight: 850;
 
   line-height: 0.96;
   letter-spacing: -0.075em;
 
   text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 
 /* =================================
@@ -94,6 +106,7 @@
 ================================= */
 
 .contact-description {
+  width: 100%;
   max-width: 520px;
 
   margin: 30px 0 0;
@@ -109,21 +122,26 @@
 ================================= */
 
 .contact-cards {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex-flow: row wrap;
+  align-items: stretch;
+  justify-content: space-between;
 
   gap: 18px;
 
   width: 100%;
-  margin-top: 65px;
+  min-width: 0;
+
+  margin-top: clamp(38px, 5vw, 65px);
 }
 
 /* CLICKABLE WRAPPER */
 
 .contact-card-link {
-  display: block;
+  display: flex;
+  flex: 1 1 220px;
 
-  min-width: 0;
+  min-width: min(100%, 220px);
 
   color: inherit;
   text-decoration: none;
@@ -135,7 +153,10 @@
   position: relative;
   isolation: isolate;
 
+  display: flex;
+
   width: 100%;
+  min-width: 0;
   min-height: 205px;
 
   padding: 0;
@@ -162,9 +183,11 @@
   z-index: 2;
 
   display: flex;
+  flex: 1;
   flex-direction: column;
   justify-content: space-between;
 
+  min-width: 0;
   min-height: 205px;
 
   padding: 25px;
@@ -180,10 +203,13 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+
+  gap: 12px;
 }
 
 .contact-link-icon {
   display: flex;
+  flex-shrink: 0;
   justify-content: center;
   align-items: center;
 
@@ -199,6 +225,8 @@
 }
 
 .contact-link-arrow {
+  flex-shrink: 0;
+
   color: #d0d1d5;
 
   transition:
@@ -211,7 +239,13 @@
 ================================= */
 
 .contact-link-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+
+  width: 100%;
   min-width: 0;
+
   margin-top: 35px;
 }
 
@@ -229,6 +263,7 @@
 }
 
 .contact-link-info h3 {
+  width: 100%;
   margin: 0;
 
   color: #f0f1f4;
@@ -275,10 +310,14 @@
 
 .contact-footer {
   display: flex;
+  flex-flow: row wrap;
   justify-content: space-between;
   align-items: center;
 
   gap: 20px;
+
+  width: 100%;
+  min-width: 0;
 
   margin-top: 45px;
   padding-top: 25px;
@@ -345,123 +384,6 @@
   font-family: var(--font-mono);
   font-size: 9px;
   letter-spacing: 1.4px;
-}
-
-/* =================================
-   TABLET
-================================= */
-
-@media (max-width: 900px) {
-  .contact {
-    padding-top: 90px;
-    padding-bottom: 90px;
-  }
-
-  .contact-heading {
-    font-size: clamp(52px, 9vw, 82px);
-  }
-
-  .contact-cards {
-    gap: 12px;
-    margin-top: 50px;
-  }
-
-  .contact-link-content {
-    padding: 20px;
-  }
-
-  .contact-link-info h3 {
-    font-size: 14px;
-  }
-}
-
-/* =================================
-   MOBILE
-================================= */
-
-@media (max-width: 650px) {
-  .contact {
-    padding-top: 75px;
-    padding-bottom: 75px;
-  }
-
-  .contact-card-content {
-    padding: 32px 22px;
-  }
-
-  .contact-eyebrow {
-    margin-bottom: 22px;
-    font-size: 9px;
-  }
-
-  .contact-heading {
-    font-size: clamp(43px, 12vw, 68px);
-    letter-spacing: -0.065em;
-  }
-
-  .contact-description {
-    margin-top: 22px;
-    font-size: 13px;
-    line-height: 1.8;
-  }
-
-  .contact-cards {
-    grid-template-columns: 1fr;
-    gap: 13px;
-    margin-top: 38px;
-  }
-
-  .contact-link-card.spotlight-card {
-    min-height: 160px;
-  }
-
-  .contact-link-content {
-    min-height: 160px;
-    padding: 22px;
-  }
-
-  .contact-link-info {
-    margin-top: 22px;
-  }
-
-  .contact-link-info h3 {
-    font-size: 15px;
-  }
-
-  .contact-footer {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 17px;
-
-    margin-top: 30px;
-    padding-top: 22px;
-  }
-
-  .contact-availability {
-    font-size: 9px;
-  }
-
-  .contact-footer-note {
-    font-size: 8px;
-  }
-}
-
-/* =================================
-   SMALL MOBILE
-================================= */
-
-@media (max-width: 380px) {
-  .contact-card-content {
-    padding: 26px 18px;
-  }
-
-  .contact-heading {
-    font-size: 42px;
-  }
-
-  .contact-description {
-    font-size: 12px;
-  }
 }
 
 /* =================================

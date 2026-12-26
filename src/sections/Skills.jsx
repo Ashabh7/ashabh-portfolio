@@ -101,10 +101,6 @@ function SkillCard({ skill }) {
     <SpotlightCard
       className="skill-spotlight-card"
       {...spotlightSettings}
-      style={{
-        width: "290px",
-        height: "360px",
-      }}
     >
       <div className="skill-card-content">
         <div className="skill-card-heading">

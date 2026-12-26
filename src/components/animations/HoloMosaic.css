@@ -8,7 +8,8 @@
   isolation: isolate;
 }
 
-/* Base HoloMosaic */
+/* WebGL canvas */
+
 .holo-mosaic-canvas {
   position: absolute;
   inset: 0;
@@ -20,6 +21,7 @@
 }
 
 /* Static fallback for devices without working WebGL2 */
+
 .holo-mosaic-container.holo-mosaic-static {
   background:
     radial-gradient(
@@ -40,7 +42,8 @@
     #120f17;
 }
 
-/* Subtle metallic tile pattern */
+/* Metallic tile pattern */
+
 .holo-mosaic-container.holo-mosaic-static::before {
   content: "";
   position: absolute;
@@ -70,12 +73,14 @@
     );
 
   opacity: 0.9;
+
   mask-image: radial-gradient(
     ellipse at center,
     #000 15%,
     rgba(0, 0, 0, 0.8) 55%,
     transparent 100%
   );
+
   -webkit-mask-image: radial-gradient(
     ellipse at center,
     #000 15%,
@@ -85,56 +90,7 @@
 }
 
 /* Hide WebGL canvas when fallback is active */
+
 .holo-mosaic-container.holo-mosaic-static .holo-mosaic-canvas {
   display: none;
-}
-
-/* DepthText layer */
-.hero-depth-text {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  transform: translateY(-20%);
-  pointer-events: none;
-}
-
-.hero-depth-text .depth-text {
-  pointer-events: auto;
-}
-
-/* Halftone spotlight */
-.halftone-spotlight {
-  position: absolute;
-  width: 40%;
-  aspect-ratio: 1 / 1;
-  left: 50%;
-  bottom: -15%;
-  transform: translateX(-50%) scale(1);
-  transform-origin: center bottom;
-  z-index: 2;
-  pointer-events: auto;
-}
-
-/* Tablet / Mobile */
-@media (max-width: 64rem) {
-  .halftone-spotlight {
-    width: 55%;
-    bottom: -5%;
-    transform: translateX(-50%) scale(1.15);
-  }
-}
-
-.holo-mosaic-container .halftone-reveal {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.hero-subtitle {
-  transform: translateY(15rem);
 }

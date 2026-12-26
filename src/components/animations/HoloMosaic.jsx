@@ -3,8 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 
 import "./HoloMosaic.css";
-import HalftoneReveal from "./HalftoneReveal";
-import DepthText from "./DepthText";
 
 const MAX_WAVES = 6;
 const MAX_RENDER_DIM = 2400;
@@ -719,9 +717,7 @@ const HoloMosaic = ({
       const longest = Math.max(width, height) * base;
 
       const ratio =
-        longest > MAX_RENDER_DIM
-          ? (base * MAX_RENDER_DIM) / longest
-          : base;
+        longest > MAX_RENDER_DIM ? (base * MAX_RENDER_DIM) / longest : base;
 
       const pixelWidth = Math.max(1, Math.round(width * ratio));
       const pixelHeight = Math.max(1, Math.round(height * ratio));
@@ -758,10 +754,7 @@ const HoloMosaic = ({
       if (!job || !parallel) return false;
 
       if (
-        !gl.getProgramParameter(
-          job.program,
-          parallel.COMPLETION_STATUS_KHR,
-        )
+        !gl.getProgramParameter(job.program, parallel.COMPLETION_STATUS_KHR)
       ) {
         return false;
       }
@@ -990,10 +983,7 @@ const HoloMosaic = ({
 
     window.addEventListener("pointerdown", onPointerDown);
 
-    document.documentElement.addEventListener(
-      "pointerleave",
-      onPointerLeave,
-    );
+    document.documentElement.addEventListener("pointerleave", onPointerLeave);
 
     document.addEventListener("visibilitychange", onVisibility);
 
@@ -1043,10 +1033,7 @@ const HoloMosaic = ({
 
           if (
             parallel &&
-            !gl.getProgramParameter(
-              job.program,
-              parallel.COMPLETION_STATUS_KHR,
-            )
+            !gl.getProgramParameter(job.program, parallel.COMPLETION_STATUS_KHR)
           ) {
             requestAnimationFrame(release);
             return;
@@ -1084,91 +1071,11 @@ const HoloMosaic = ({
       className={`holo-mosaic-container${className ? ` ${className}` : ""}${staticFallback ? " holo-mosaic-static" : ""}`}
       {...rest}
     >
-      {/* Base HoloMosaic */}
       <canvas
         ref={canvasRef}
         className="holo-mosaic-canvas"
         aria-hidden="true"
       />
-
-      {/* DepthText */}
-      <div className="hero-depth-text">
-        <DepthText
-          text="Ashabh"
-          layers={34}
-          depth={2.4}
-          depthColor="#343B46"
-          gradientDepth={false}
-          hoverPush={0.5}
-          float={false}
-          tilt={7.5}
-          pointerTracking
-          smoothing={0.14}
-          perspective={900}
-          autoOrbit
-          orbitSpeed={0.35}
-          fontSize="clamp(5rem, 20vw, 20rem)"
-          fontWeight={900}
-          shadow
-          outline={false}
-          intro
-          faceColor="#AEB6C2"
-        />
-
-        <div className="hero-subtitle">
-          <DepthText
-            text={
-              "Full-Stack\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0Developer"
-            }
-            layers={34}
-            depth={2.4}
-            depthColor="#fcfdff"
-            gradientDepth={false}
-            hoverPush={0.5}
-            float={false}
-            tilt={7.5}
-            pointerTracking
-            smoothing={0.14}
-            perspective={900}
-            autoOrbit
-            orbitSpeed={0.35}
-            fontSize="clamp(1.2rem, 3vw, 3rem)"
-            fontWeight={900}
-            shadow
-            outline={false}
-            intro
-            faceColor="#000000"
-          />
-        </div>
-      </div>
-
-      {/* Halftone above DepthText */}
-      <div className="halftone-spotlight">
-        <HalftoneReveal
-          src="/ashabh-bg.png"
-          mode="mono"
-          shape="dot"
-          cellSize={6}
-          angle={45}
-          inkColor="#f4f1ea"
-          paperColor="#0b0b0c"
-          revealRadius={160}
-          dotScale={1}
-          contrast={1.1}
-          brightness={0}
-          invert={false}
-          roughness={0}
-          misregistration={0}
-          fit="contain"
-          accentColor="#ff4f2a"
-          softness={0.6}
-          linger={1.2}
-          reverse={false}
-          wander={false}
-          clickBurst
-          intro
-        />
-      </div>
     </div>
   );
 };
