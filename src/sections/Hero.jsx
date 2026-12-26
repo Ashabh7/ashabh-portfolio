@@ -50,7 +50,7 @@ function Hero() {
             text="Full-Stack"
             layers={34}
             depth={2.4}
-            depthColor="#fcfdff"
+            depthColor="#000000"
             gradientDepth={false}
             hoverPush={0.5}
             float={false}
@@ -65,7 +65,7 @@ function Hero() {
             shadow
             outline={false}
             intro
-            faceColor="#000000"
+            faceColor="#aeb6c2"
           />
         </div>
 
@@ -103,7 +103,7 @@ function Hero() {
             text="Developer"
             layers={34}
             depth={2.4}
-            depthColor="#fcfdff"
+            depthColor="#000000"
             gradientDepth={false}
             hoverPush={0.5}
             float={false}
@@ -118,7 +118,7 @@ function Hero() {
             shadow
             outline={false}
             intro
-            faceColor="#000000"
+            faceColor="#aeb6c2"
           />
         </div>
 
