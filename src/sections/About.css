@@ -5,12 +5,14 @@
   width: 100%;
   min-width: 0;
 
-  padding-block: clamp(80px, 9vw, 120px);
+  padding-block: clamp(70px, 9vw, 120px);
 
   overflow: visible !important;
 }
 
-/* MAIN FLEX CONTAINER */
+/* ========================================
+   MAIN FLEX CONTAINER
+======================================== */
 
 .about-content {
   display: flex;
@@ -24,24 +26,57 @@
   min-width: 0;
 }
 
-/* LEFT AND RIGHT COLUMNS */
+/* ========================================
+   LEFT AND RIGHT COLUMNS
+======================================== */
 
 .about-left,
 .about-right {
-  flex: 1 1 420px;
-  min-width: 0;
-
   display: flex;
+  flex: 1 1 420px;
+
   align-items: center;
   justify-content: center;
+
+  min-width: 0;
 }
 
-/* LEFT COLUMN */
+/* ========================================
+   LEFT COLUMN
+======================================== */
 
 .about-left {
   position: relative;
   z-index: 1;
+
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+
+  gap: clamp(18px, 2.5vw, 30px);
 }
+
+/* ========================================
+   ABOUT HEADING
+======================================== */
+
+.about-blur-heading {
+  display: block;
+
+  width: 100%;
+  max-width: 680px;
+
+  font-size: clamp(2.3rem, 6vw, 5.5rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: clamp(-3px, -0.2vw, -1px);
+
+  color: #ffffff;
+}
+
+/* ========================================
+   SPOTLIGHT CARD
+======================================== */
 
 .about-spotlight-card {
   position: relative;
@@ -50,10 +85,12 @@
   width: 100%;
   max-width: 680px;
   min-width: 0;
-  box-sizing: border-box;
 
-  padding: clamp(24px, 3vw, 38px);
-  border-radius: 24px;
+  padding: clamp(20px, 3vw, 38px);
+
+  border-radius: clamp(18px, 2vw, 24px);
+
+  box-sizing: border-box;
 }
 
 .about .about-spotlight-card {
@@ -68,10 +105,13 @@
   );
 
   border: 1px solid rgba(190, 198, 210, 0.25);
+
   box-shadow: none;
 }
 
-/* ABOUT TEXT */
+/* ========================================
+   ABOUT TEXT
+======================================== */
 
 .about-text {
   position: relative;
@@ -88,36 +128,31 @@
   min-width: 0;
 }
 
-.about-blur-heading {
-  max-width: 100%;
-
-  font-size: clamp(2.8rem, 6vw, 5.5rem);
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -3px;
-  color: #ffffff;
-}
-
-.about-blur-paragraph {
+.about-paragraph {
   width: 100%;
   max-width: 620px;
 
-  font-size: 15px;
+  margin: 0;
+
+  font-size: clamp(13px, 1.05vw, 15px);
   font-weight: 400;
-  line-height: 2;
+  line-height: 1.9;
   color: #ffffff;
 }
 
-/* CONTACT BUTTON */
+/* ========================================
+   CONTACT BUTTON
+======================================== */
 
 .about-contact-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+
   gap: 8px;
 
-  height: 42px;
-  padding: 0 16px;
+  min-height: 42px;
+  padding-inline: 16px;
 
   border: none;
   border-radius: 12px;
@@ -134,11 +169,12 @@
     0 4px 10px -4px rgba(0, 0, 0, 0.7);
 
   color: #f4f4f5;
-  font-family: inherit;
   font-size: 13px;
   font-weight: 600;
 
   text-decoration: none;
+  white-space: nowrap;
+
   cursor: pointer;
 
   transition:
@@ -161,19 +197,24 @@
   outline-offset: 4px;
 }
 
-/* RIGHT COLUMN */
+/* ========================================
+   RIGHT COLUMN
+======================================== */
 
 .about-right {
-  flex-direction: column;
-  gap: 14px;
-
   position: relative;
   z-index: 3;
+
+  flex-direction: column;
+
+  gap: clamp(10px, 1.5vw, 14px);
 
   overflow: visible;
 }
 
-/* PAPER STAGE */
+/* ========================================
+   PAPER STAGE
+======================================== */
 
 .about-paper-stage {
   position: relative;
@@ -185,15 +226,18 @@
   width: 100%;
   max-width: 520px;
 
-  height: clamp(360px, 42vw, 520px);
+  height: clamp(290px, 42vw, 520px);
 
   min-width: 0;
+
   overflow: visible;
 
   isolation: isolate;
 }
 
-/* PAPER */
+/* ========================================
+   PAPER
+======================================== */
 
 .about-paper {
   position: absolute !important;
@@ -203,6 +247,7 @@
   height: 100% !important;
 
   min-width: 0;
+
   overflow: visible !important;
 
   pointer-events: none;
@@ -217,7 +262,9 @@
   pointer-events: auto !important;
 }
 
-/* PULL BUTTON */
+/* ========================================
+   PULL HINT
+======================================== */
 
 .paper-drag-hint {
   position: relative;
@@ -229,8 +276,9 @@
 
   flex: 0 0 auto;
 
-  height: 42px;
-  padding: 0 20px;
+  min-height: 42px;
+  padding-inline: 20px;
+
   margin: 0;
 
   border: none;
@@ -248,7 +296,6 @@
     0 4px 10px -4px rgba(0, 0, 0, 0.7);
 
   color: #f4f4f5;
-  font-family: inherit;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.5px;
@@ -259,7 +306,38 @@
   user-select: none;
 }
 
-/* RESPONSIVE TYPOGRAPHY */
+/* ========================================
+   RESPONSIVE LAYOUT
+======================================== */
+
+@media (max-width: 900px) {
+  .about-content {
+    gap: clamp(30px, 5vw, 55px);
+  }
+
+  .about-left,
+  .about-right {
+    flex-basis: 100%;
+  }
+
+  .about-left {
+    max-width: 680px;
+    margin-inline: auto;
+  }
+
+  .about-right {
+    max-width: 520px;
+    margin-inline: auto;
+  }
+
+  .about-paper-stage {
+    height: clamp(320px, 65vw, 480px);
+  }
+}
+
+/* ========================================
+   SMALL SCREENS
+======================================== */
 
 @media (max-width: 600px) {
   .about {
@@ -270,8 +348,12 @@
     gap: 36px;
   }
 
+  .about-left {
+    gap: 18px;
+  }
+
   .about-spotlight-card {
-    padding: clamp(20px, 6vw, 26px);
+    padding: clamp(20px, 5vw, 26px);
     border-radius: 20px;
   }
 
@@ -284,8 +366,8 @@
     letter-spacing: -1.5px;
   }
 
-  .about-blur-paragraph {
-    font-size: 14px;
+  .about-paragraph {
+    font-size: clamp(13px, 3.5vw, 14px);
     line-height: 1.9;
   }
 
@@ -293,6 +375,10 @@
     height: clamp(300px, 85vw, 400px);
   }
 }
+
+/* ========================================
+   EXTRA SMALL SCREENS
+======================================== */
 
 @media (max-width: 380px) {
   .about-spotlight-card {
@@ -304,7 +390,7 @@
     font-size: clamp(2.2rem, 11vw, 3rem);
   }
 
-  .about-blur-paragraph {
+  .about-paragraph {
     font-size: 13px;
     line-height: 1.85;
   }
@@ -314,7 +400,9 @@
   }
 }
 
-/* REDUCED MOTION */
+/* ========================================
+   REDUCED MOTION
+======================================== */
 
 @media (prefers-reduced-motion: reduce) {
   .paper-drag-hint {
