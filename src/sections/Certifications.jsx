@@ -1,11 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUpRight, X } from "lucide-react";
+
 import "./Certifications.css";
 import ReflectiveCard from "../components/animations/ReflectiveCard";
 
 function Certifications() {
   const [selectedCertificate, setSelectedCertificate] = useState(null);
+  const [previewHeight, setPreviewHeight] = useState(320);
+
+  const modalRef = useRef(null);
+  const previewWrapperRef = useRef(null);
+  const previewContentRef = useRef(null);
 
   const certifications = [
     {
@@ -28,6 +34,132 @@ function Certifications() {
     },
   ];
 
+  const reflectiveSettings = {
+    theme: "dark",
+    metalness: 0.85,
+    roughness: 0.4,
+    blurStrength: 5,
+    tint: "#e8ebf1",
+    grayscale: 1,
+    warp: 0.35,
+    shine: 1.2,
+    glare: 0.35,
+    bevel: 3,
+    radius: 24,
+  };
+
+  // =================================
+  // MODAL HEIGHT CALCULATION
+  // =================================
+
+  function updatePreviewHeight() {
+    const content = previewContentRef.current;
+    const modal = modalRef.current;
+
+    if (!content || !modal) return;
+
+    const images = Array.from(content.querySelectorAll("img"));
+
+    if (
+      !images.length ||
+      !images.every(
+        (image) => image.complete && image.naturalWidth > 0
+      )
+    ) {
+      return;
+    }
+
+    const contentStyle = window.getComputedStyle(content);
+
+    const paddingTop = parseFloat(contentStyle.paddingTop) || 0;
+    const paddingBottom = parseFloat(contentStyle.paddingBottom) || 0;
+    const gap = parseFloat(contentStyle.rowGap) || 0;
+
+    const horizontalPadding =
+      (parseFloat(contentStyle.paddingLeft) || 0) +
+      (parseFloat(contentStyle.paddingRight) || 0);
+
+    const imageWidth = content.clientWidth - horizontalPadding;
+
+    if (imageWidth <= 0) return;
+
+    // Calculate the actual rendered height of every certificate.
+    const imagesHeight = images.reduce((total, image) => {
+      const aspectRatio = image.naturalHeight / image.naturalWidth;
+
+      return total + imageWidth * aspectRatio;
+    }, 0);
+
+    // Total content height including spacing and padding.
+    const totalContentHeight =
+      imagesHeight +
+      paddingTop +
+      paddingBottom +
+      gap * (images.length - 1);
+
+    // Available modal height.
+    const modalStyle = window.getComputedStyle(modal);
+
+    const modalPadding =
+      (parseFloat(modalStyle.paddingTop) || 0) +
+      (parseFloat(modalStyle.paddingBottom) || 0);
+
+    const availableHeight = modal.clientHeight - modalPadding;
+
+    const calculatedHeight = Math.min(
+      totalContentHeight,
+      availableHeight
+    );
+
+    setPreviewHeight((previousHeight) =>
+      Math.abs(previousHeight - calculatedHeight) > 1
+        ? calculatedHeight
+        : previousHeight
+    );
+  }
+
+  // =================================
+  // UPDATE DIMENSIONS ON OPEN / RESIZE
+  // =================================
+
+  useEffect(() => {
+    if (!selectedCertificate) return;
+
+    setPreviewHeight(320);
+
+    let animationFrame;
+
+    const scheduleUpdate = () => {
+      cancelAnimationFrame(animationFrame);
+
+      animationFrame = requestAnimationFrame(updatePreviewHeight);
+    };
+
+    scheduleUpdate();
+
+    const observer = new ResizeObserver(scheduleUpdate);
+
+    if (modalRef.current) {
+      observer.observe(modalRef.current);
+    }
+
+    if (previewWrapperRef.current) {
+      observer.observe(previewWrapperRef.current);
+    }
+
+    window.addEventListener("resize", scheduleUpdate);
+
+    return () => {
+      cancelAnimationFrame(animationFrame);
+      observer.disconnect();
+      window.removeEventListener("resize", scheduleUpdate);
+    };
+  }, [selectedCertificate]);
+
+  // =================================
+  // MODAL KEYBOARD / SCROLL HANDLING
+  // =================================
+
   useEffect(() => {
     if (!selectedCertificate) return;
 
@@ -48,22 +180,12 @@ function Certifications() {
     };
   }, [selectedCertificate]);
 
-  const reflectiveSettings = {
-    theme: "dark",
-    metalness: 0.85,
-    roughness: 0.4,
-    blurStrength: 5,
-    tint: "#e8ebf1",
-    grayscale: 1,
-    warp: 0.35,
-    shine: 1.2,
-    glare: 0.35,
-    bevel: 3,
-    radius: 24,
-  };
-
   return (
     <>
+      {/* =================================
+          CERTIFICATIONS SECTION
+      ================================= */}
+
       <section
         className="certifications section-wrap section-block"
         id="certifications"
@@ -134,16 +256,20 @@ function Certifications() {
         </div>
       </section>
 
-      {/* CERTIFICATE PREVIEW */}
+      {/* =================================
+          CERTIFICATE PREVIEW
+      ================================= */}
 
       {selectedCertificate &&
         createPortal(
           <div
             className="certificate-modal"
+            ref={modalRef}
             onClick={() => setSelectedCertificate(null)}
           >
             <div
               className="certificate-preview-wrapper"
+              ref={previewWrapperRef}
               role="dialog"
               aria-modal="true"
               aria-label={`${selectedCertificate.title} certificate`}
@@ -163,11 +289,14 @@ function Certifications() {
                 {...reflectiveSettings}
                 tiltStrength={4}
                 width="100%"
-                height={620}
+                height={previewHeight}
                 enableTilt
                 intro
               >
-                <div className="certificate-preview-content">
+                <div
+                  className="certificate-preview-content"
+                  ref={previewContentRef}
+                >
                   {selectedCertificate.images.map((image, index) => (
                     <img
                       key={image}
@@ -176,6 +305,7 @@ function Certifications() {
                         index + 1
                       }`}
                       className="certificate-preview-image"
+                      onLoad={updatePreviewHeight}
                     />
                   ))}
                 </div>
