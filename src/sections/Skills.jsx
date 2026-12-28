@@ -1,5 +1,15 @@
 import { useEffect, useRef } from "react";
-import { Code2, Layers3, Database, Wrench } from "lucide-react";
+import {
+  Code2,
+  Layers3,
+  Database,
+  Wrench,
+  ShieldCheck,
+  UsersRound,
+  Network,
+  Table2,
+  ArrowLeftRight,
+} from "lucide-react";
 
 import SpotlightCard from "../components/animations/SpotlightCard";
 import "./Skills.css";
@@ -24,9 +34,9 @@ const skills = [
     technologies: [
       { name: "Node.js", logo: "nodedotjs" },
       { name: "Express.js", logo: "express" },
-      { name: "REST APIs", initials: "API" },
-      { name: "JWT", initials: "JWT" },
-      { name: "RBAC", initials: "RBAC" },
+      { name: "REST APIs", icon: Network },
+      { name: "JWT", icon: ShieldCheck },
+      { name: "RBAC", icon: UsersRound },
     ],
   },
   {
@@ -36,7 +46,7 @@ const skills = [
     technologies: [
       { name: "MongoDB", logo: "mongodb" },
       { name: "PostgreSQL", logo: "postgresql" },
-      { name: "SQL", initials: "SQL" },
+      { name: "SQL", icon: Table2 },
     ],
   },
   {
@@ -46,7 +56,7 @@ const skills = [
     technologies: [
       { name: "Git", logo: "git" },
       { name: "GitHub", logo: "github" },
-      { name: "Axios", initials: "AX" },
+      { name: "Axios", icon: ArrowLeftRight },
       { name: "Vercel", logo: "vercel" },
       { name: "Render", logo: "render" },
     ],
@@ -68,7 +78,7 @@ const spotlightSettings = {
   flare: true,
 };
 
-function TechItem({ name, logo, initials }) {
+function TechItem({ name, logo, icon: Icon }) {
   return (
     <div className="skill-tech">
       <span className="skill-tech-logo">
@@ -83,10 +93,12 @@ function TechItem({ name, logo, initials }) {
               event.currentTarget.nextElementSibling.style.display = "block";
             }}
           />
+        ) : Icon ? (
+          <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
         ) : null}
 
-        <span style={{ display: logo ? "none" : "block" }}>
-          {initials || name.slice(0, 2).toUpperCase()}
+        <span style={{ display: logo || Icon ? "none" : "block" }}>
+          {name.slice(0, 2).toUpperCase()}
         </span>
       </span>
 

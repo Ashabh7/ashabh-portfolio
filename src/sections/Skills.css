@@ -30,7 +30,7 @@
 
   width: max-content;
 
-  will-change: scroll-position;
+  will-change: transform;
 }
 
 /* =================================
@@ -54,7 +54,8 @@
   flex: 0 0 clamp(220px, 24vw, 290px);
 
   width: clamp(220px, 24vw, 290px);
-  height: clamp(320px, 30vw, 360px);
+  min-height: clamp(320px, 30vw, 360px);
+  height: auto;
 
   min-width: 0;
 }
@@ -225,4 +226,6 @@
 
   text-align: left;
   overflow-wrap: anywhere;
+
+  min-width: 0;
 }
