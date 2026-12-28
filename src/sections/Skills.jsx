@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Code2, Layers3, Database, Wrench } from "lucide-react";
 
 import SpotlightCard from "../components/animations/SpotlightCard";
@@ -76,6 +77,7 @@ function TechItem({ name, logo, initials }) {
             src={`https://cdn.simpleicons.org/${logo}`}
             alt=""
             loading="lazy"
+            draggable="false"
             onError={(event) => {
               event.currentTarget.style.display = "none";
               event.currentTarget.nextElementSibling.style.display = "block";
@@ -124,6 +126,109 @@ function SkillCard({ skill }) {
 }
 
 function Skills() {
+  const carouselRef = useRef(null);
+  const trackRef = useRef(null);
+
+  const dragging = useRef(false);
+  const pointerStart = useRef(0);
+  const scrollStart = useRef(0);
+  const animationFrame = useRef(null);
+  const lastFrameTime = useRef(0);
+
+  useEffect(() => {
+    const carousel = carouselRef.current;
+    const track = trackRef.current;
+
+    if (!carousel || !track) return;
+
+    const normalizeScroll = (position) => {
+      const groupWidth = track.scrollWidth / 2;
+
+      if (!groupWidth) return 0;
+
+      return ((position % groupWidth) + groupWidth) % groupWidth;
+    };
+
+    const animate = (timestamp) => {
+      if (!lastFrameTime.current) {
+        lastFrameTime.current = timestamp;
+      }
+
+      const deltaTime = Math.min(
+        (timestamp - lastFrameTime.current) / 1000,
+        0.05
+      );
+
+      lastFrameTime.current = timestamp;
+
+      if (!dragging.current) {
+        const groupWidth = track.scrollWidth / 2;
+        const speed = groupWidth / 32;
+
+        carousel.scrollLeft = normalizeScroll(
+          carousel.scrollLeft + speed * deltaTime
+        );
+      }
+
+      animationFrame.current = requestAnimationFrame(animate);
+    };
+
+    animationFrame.current = requestAnimationFrame(animate);
+
+    return () => {
+      cancelAnimationFrame(animationFrame.current);
+      lastFrameTime.current = 0;
+    };
+  }, []);
+
+  const handlePointerDown = (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+
+    const carousel = carouselRef.current;
+
+    if (!carousel) return;
+
+    dragging.current = true;
+    pointerStart.current = event.clientX;
+    scrollStart.current = carousel.scrollLeft;
+
+    carousel.setPointerCapture(event.pointerId);
+    carousel.classList.add("is-dragging");
+  };
+
+  const handlePointerMove = (event) => {
+    if (!dragging.current) return;
+
+    const carousel = carouselRef.current;
+    const track = trackRef.current;
+
+    if (!carousel || !track) return;
+
+    const delta = event.clientX - pointerStart.current;
+    const groupWidth = track.scrollWidth / 2;
+
+    if (!groupWidth) return;
+
+    const nextPosition = scrollStart.current - delta;
+
+    carousel.scrollLeft =
+      ((nextPosition % groupWidth) + groupWidth) % groupWidth;
+  };
+
+  const handlePointerUp = (event) => {
+    const carousel = carouselRef.current;
+
+    if (!dragging.current) return;
+
+    dragging.current = false;
+
+    carousel?.classList.remove("is-dragging");
+
+    if (carousel?.hasPointerCapture(event.pointerId)) {
+      carousel.releasePointerCapture(event.pointerId);
+    }
+  };
+
   return (
     <section className="skills section-block" id="skills">
       <div className="section-wrap">
@@ -140,8 +245,19 @@ function Skills() {
         </div>
       </div>
 
-      <div className="skills-carousel">
-        <div className="skills-track">
+      <div
+        className="skills-carousel"
+        ref={carouselRef}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onLostPointerCapture={() => {
+          dragging.current = false;
+          carouselRef.current?.classList.remove("is-dragging");
+        }}
+      >
+        <div className="skills-track" ref={trackRef}>
           {[0, 1].map((group) => (
             <div
               className="skills-card-group"
@@ -149,10 +265,7 @@ function Skills() {
               aria-hidden={group === 1}
             >
               {skills.map((skill) => (
-                <div
-                  className="skills-card-item"
-                  key={skill.title}
-                >
+                <div className="skills-card-item" key={skill.title}>
                   <SkillCard skill={skill} />
                 </div>
               ))}

@@ -50,7 +50,7 @@ function Contact() {
     },
     {
       label: "LINKEDIN",
-      value: "Muhammed Ashabh",
+      value: "Muhammed Ashabh K P",
       description: "Let's connect",
       href: "https://www.linkedin.com/in/ashabh/",
       icon: LinkedinMark,

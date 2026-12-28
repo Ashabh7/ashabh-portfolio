@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { ArrowUpRight, Code2 } from "lucide-react";
 
 import "./Projects.css";
@@ -63,257 +63,192 @@ const projects = [
   },
 ];
 
+const spotlightSettings = {
+  theme: "dark",
+  spotlightColor: "#e8ebf1",
+  intensity: 0.18,
+  spotlightSize: 280,
+  softness: 0.7,
+  shape: "circle",
+  borderGlow: 0.6,
+  proximity: 80,
+  smoothing: 0.3,
+  grain: 0,
+  ambient: false,
+  flare: true,
+};
+
+function ProjectCard({ project }) {
+  return (
+    <SpotlightCard
+      className="project-card"
+      {...spotlightSettings}
+      style={{
+        "--spotlight-card-surface": "#242425",
+        "--spotlight-card-border": "rgba(190, 198, 210, 0.25)",
+      }}
+    >
+      <article className="project-card-inner">
+        <div className="project-visual">
+          <img
+            src={project.image}
+            alt={`${project.name} project screenshot`}
+            className="project-image"
+            loading="lazy"
+            draggable="false"
+          />
+        </div>
+
+        <div className="project-content">
+          <div className="project-overline">
+            <span>{project.category}</span>
+          </div>
+
+          <h3>{project.name}</h3>
+
+          <p>{project.description}</p>
+
+          <div className="tag-list">
+            {project.stack.map((technology) => (
+              <span key={technology}>{technology}</span>
+            ))}
+          </div>
+
+          <div className="project-links">
+            {project.live && (
+              <a
+                className="project-link-primary"
+                href={project.live}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Live Demo
+                <ArrowUpRight size={16} />
+              </a>
+            )}
+
+            <a
+              className="project-link-secondary"
+              href={project.github}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Code2 size={16} />
+              Source Code
+            </a>
+          </div>
+        </div>
+      </article>
+    </SpotlightCard>
+  );
+}
+
 function Projects() {
-  const [selectedProject, setSelectedProject] = useState(null);
-  const [isDragging, setIsDragging] = useState(false);
-
-  const viewportRef = useRef(null);
+  const carouselRef = useRef(null);
   const trackRef = useRef(null);
-  const firstSetRef = useRef(null);
 
-  const positionRef = useRef(0);
-  const velocityRef = useRef(0);
+  const dragging = useRef(false);
+  const pointerStart = useRef(0);
+  const scrollStart = useRef(0);
+  const animationFrame = useRef(null);
+  const lastFrameTime = useRef(0);
 
-  const dragRef = useRef({
-    active: false,
-    pointerId: null,
-    startX: 0,
-    lastX: 0,
-    lastTime: 0,
-    moved: false,
-  });
-
-  const suppressClickRef = useRef(false);
-
-  // Continuous movement, momentum and infinite looping
   useEffect(() => {
-    let frame;
-    let previousTime = 0;
+    const carousel = carouselRef.current;
+    const track = trackRef.current;
 
-    const speed = 35;
-    const friction = 0.94;
+    if (!carousel || !track) return;
 
-    const animate = (time) => {
-      if (!previousTime) previousTime = time;
+    const normalizeScroll = (position) => {
+      const groupWidth = track.scrollWidth / 2;
 
-      const delta = Math.min((time - previousTime) / 1000, 0.05);
-      previousTime = time;
+      if (!groupWidth) return 0;
 
-      const track = trackRef.current;
-      const firstSet = firstSetRef.current;
-
-      if (!track || !firstSet) {
-        frame = requestAnimationFrame(animate);
-        return;
-      }
-
-      const setWidth = firstSet.offsetWidth;
-
-      if (!setWidth) {
-        frame = requestAnimationFrame(animate);
-        return;
-      }
-
-      if (!dragRef.current.active) {
-        if (Math.abs(velocityRef.current) > 0.015) {
-          positionRef.current += velocityRef.current * delta * 1000;
-
-          velocityRef.current *= Math.pow(friction, delta * 60);
-        } else {
-          velocityRef.current = 0;
-
-          if (selectedProject === null) {
-            positionRef.current -= speed * delta;
-          }
-        }
-      }
-
-      // Keep position inside the duplicated track.
-      positionRef.current =
-        ((positionRef.current % setWidth) + setWidth) % setWidth;
-
-      positionRef.current -= setWidth;
-
-      track.style.transform = `translate3d(${positionRef.current}px, 0, 0)`;
-
-      frame = requestAnimationFrame(animate);
+      return ((position % groupWidth) + groupWidth) % groupWidth;
     };
 
-    frame = requestAnimationFrame(animate);
+    const animate = (timestamp) => {
+      if (!lastFrameTime.current) {
+        lastFrameTime.current = timestamp;
+      }
 
-    return () => cancelAnimationFrame(frame);
-  }, [selectedProject]);
+      const deltaTime = Math.min(
+        (timestamp - lastFrameTime.current) / 1000,
+        0.05
+      );
 
-  // Begin dragging
-  function handlePointerDown(event) {
-    if (event.button !== undefined && event.button !== 0) return;
+      lastFrameTime.current = timestamp;
 
+      if (!dragging.current) {
+        const groupWidth = track.scrollWidth / 2;
+        const speed = groupWidth / 32;
+
+        carousel.scrollLeft = normalizeScroll(
+          carousel.scrollLeft + speed * deltaTime
+        );
+      }
+
+      animationFrame.current = requestAnimationFrame(animate);
+    };
+
+    animationFrame.current = requestAnimationFrame(animate);
+
+    return () => {
+      cancelAnimationFrame(animationFrame.current);
+      lastFrameTime.current = 0;
+    };
+  }, []);
+
+  const handlePointerDown = (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+
+    // Keep links clickable instead of starting a drag on them.
     if (event.target.closest("a, button")) return;
 
-    event.currentTarget.setPointerCapture(event.pointerId);
+    const carousel = carouselRef.current;
 
-    dragRef.current = {
-      active: true,
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      lastX: event.clientX,
-      lastTime: performance.now(),
-      moved: false,
-    };
+    if (!carousel) return;
 
-    velocityRef.current = 0;
-    suppressClickRef.current = false;
+    dragging.current = true;
+    pointerStart.current = event.clientX;
+    scrollStart.current = carousel.scrollLeft;
 
-    setIsDragging(true);
-  }
+    carousel.setPointerCapture(event.pointerId);
+    carousel.classList.add("is-dragging");
+  };
 
-  // Track pointer movement
-  function handlePointerMove(event) {
-    const drag = dragRef.current;
+  const handlePointerMove = (event) => {
+    if (!dragging.current) return;
 
-    if (!drag.active || drag.pointerId !== event.pointerId) return;
+    const carousel = carouselRef.current;
+    const track = trackRef.current;
 
-    const now = performance.now();
-    const deltaX = event.clientX - drag.lastX;
-    const deltaTime = now - drag.lastTime;
+    if (!carousel || !track) return;
 
-    if (Math.abs(event.clientX - drag.startX) > 5) {
-      drag.moved = true;
-      suppressClickRef.current = true;
+    const delta = event.clientX - pointerStart.current;
+    const groupWidth = track.scrollWidth / 2;
+
+    if (!groupWidth) return;
+
+    const nextPosition = scrollStart.current - delta;
+
+    carousel.scrollLeft =
+      ((nextPosition % groupWidth) + groupWidth) % groupWidth;
+  };
+
+  const handlePointerUp = (event) => {
+    const carousel = carouselRef.current;
+
+    if (!dragging.current) return;
+
+    dragging.current = false;
+
+    carousel?.classList.remove("is-dragging");
+
+    if (carousel?.hasPointerCapture(event.pointerId)) {
+      carousel.releasePointerCapture(event.pointerId);
     }
-
-    positionRef.current += deltaX;
-
-    if (deltaTime > 0) {
-      velocityRef.current = (deltaX / deltaTime) * 0.85;
-    }
-
-    drag.lastX = event.clientX;
-    drag.lastTime = now;
-  }
-
-  // Release pointer
-  function handlePointerUp(event) {
-    const drag = dragRef.current;
-
-    if (!drag.active || drag.pointerId !== event.pointerId) return;
-
-    dragRef.current.active = false;
-    dragRef.current.pointerId = null;
-
-    setIsDragging(false);
-
-    if (viewportRef.current?.hasPointerCapture(event.pointerId)) {
-      viewportRef.current.releasePointerCapture(event.pointerId);
-    }
-
-    // Prevent accidental card selection after dragging.
-    if (drag.moved) {
-      suppressClickRef.current = true;
-
-      requestAnimationFrame(() => {
-        suppressClickRef.current = false;
-      });
-    }
-  }
-
-  function handleProjectClick(projectId) {
-    if (suppressClickRef.current) return;
-
-    setSelectedProject((current) =>
-      current === projectId ? null : projectId
-    );
-  }
-
-  function renderProjects(copyIndex) {
-    return projects.map((project, index) => {
-      const projectId = `${copyIndex}-${index}`;
-      const isSelected = selectedProject === projectId;
-
-      return (
-        <div
-          key={projectId}
-          className={`project-slide ${isSelected ? "is-selected" : ""}`}
-          onClick={() => handleProjectClick(projectId)}
-        >
-          <SpotlightCard
-            className="project-card"
-            theme="dark"
-            spotlightColor="#e8ebf1"
-            intensity={0.18}
-            spotlightSize={280}
-            softness={0.7}
-            shape="circle"
-            borderGlow={0.6}
-            proximity={80}
-            smoothing={0.3}
-            grain={0}
-            ambient={false}
-            flare
-            style={{
-              "--spotlight-card-surface": "#242425",
-              "--spotlight-card-border":
-                "rgba(190, 198, 210, 0.25)",
-            }}
-          >
-            <article className="project-card-inner">
-              <div className="project-visual">
-                <img
-                  src={project.image}
-                  alt={`${project.name} project screenshot`}
-                  className="project-image"
-                  loading="lazy"
-                  draggable="false"
-                />
-              </div>
-
-              <div className="project-content">
-                <div className="project-overline">
-                  <span>{project.category}</span>
-                </div>
-
-                <h3>{project.name}</h3>
-
-                <p>{project.description}</p>
-
-                <div className="tag-list">
-                  {project.stack.map((technology) => (
-                    <span key={technology}>{technology}</span>
-                  ))}
-                </div>
-
-                <div className="project-links">
-                  {project.live && (
-                    <a
-                      className="project-link-primary"
-                      href={project.live}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(event) => event.stopPropagation()}
-                    >
-                      Live Demo
-                      <ArrowUpRight size={16} />
-                    </a>
-                  )}
-
-                  <a
-                    className="project-link-secondary"
-                    href={project.github}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    <Code2 size={16} />
-                    Source Code
-                  </a>
-                </div>
-              </div>
-            </article>
-          </SpotlightCard>
-        </div>
-      );
-    });
-  }
+  };
 
   return (
     <section className="projects section-block" id="projects">
@@ -326,22 +261,31 @@ function Projects() {
       </div>
 
       <div
-        ref={viewportRef}
-        className={`project-carousel ${isDragging ? "is-dragging" : ""}`}
+        className="projects-carousel"
+        ref={carouselRef}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        onLostPointerCapture={handlePointerUp}
+        onLostPointerCapture={() => {
+          dragging.current = false;
+          carouselRef.current?.classList.remove("is-dragging");
+        }}
       >
-        <div className="project-track" ref={trackRef}>
-          <div className="project-set" ref={firstSetRef}>
-            {renderProjects(0)}
-          </div>
-
-          <div className="project-set" aria-hidden="true">
-            {renderProjects(1)}
-          </div>
+        <div className="projects-track" ref={trackRef}>
+          {[0, 1].map((group) => (
+            <div
+              className="projects-card-group"
+              key={group}
+              aria-hidden={group === 1}
+            >
+              {projects.map((project) => (
+                <div className="project-slide" key={project.name}>
+                  <ProjectCard project={project} />
+                </div>
+              ))}
+            </div>
+          ))}
         </div>
       </div>
     </section>
