@@ -36,7 +36,7 @@ function Contact() {
     {
       label: "EMAIL",
       value: "mohdashabh@gmail.com",
-      description: "Drop a message",
+      description: "Drop me a message",
       href: "mailto:mohdashabh@gmail.com",
       icon: Mail,
       external: false,
@@ -44,7 +44,7 @@ function Contact() {
     {
       label: "WHATSAPP",
       value: "+91 7994025421",
-      description: "Let's chat directly",
+      description: "Let's chat",
       href: "https://wa.me/917994025421",
       icon: WhatsAppMark,
       external: true,
